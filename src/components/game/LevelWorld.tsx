@@ -111,6 +111,37 @@ function createCaveAlphaMap(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
+function createGodRayTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 512);
+    const hGrad = ctx.createLinearGradient(0, 0, 256, 0);
+    hGrad.addColorStop(0.0, 'rgba(255, 240, 170, 0)');
+    hGrad.addColorStop(0.32, 'rgba(255, 240, 170, 0.16)');
+    hGrad.addColorStop(0.5, 'rgba(255, 248, 205, 0.28)');
+    hGrad.addColorStop(0.68, 'rgba(255, 240, 170, 0.16)');
+    hGrad.addColorStop(1.0, 'rgba(255, 240, 170, 0)');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, 0, 256, 512);
+
+    ctx.globalCompositeOperation = 'destination-in';
+    const vGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    vGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+    vGrad.addColorStop(0.18, 'rgba(255,255,255,0.9)');
+    vGrad.addColorStop(0.78, 'rgba(255,255,255,0.45)');
+    vGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createForegroundFoliageTexture(variant: 'fern' | 'branch'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -367,6 +398,7 @@ export const LevelWorld: React.FC = () => {
   const waterRippleTex = useMemo(() => createWaterRippleTexture(), []);
   const waterBodyAlphaTex = useMemo(() => createWaterBodyAlphaMap(), []);
   const caveAlphaTex = useMemo(() => createCaveAlphaMap(), []);
+  const godRayTex = useMemo(() => createGodRayTexture(), []);
   const fernFgTex = useMemo(() => createForegroundFoliageTexture('fern'), []);
   const branchFgTex = useMemo(() => createForegroundFoliageTexture('branch'), []);
 
@@ -382,6 +414,7 @@ export const LevelWorld: React.FC = () => {
       waterRippleTex.dispose();
       waterBodyAlphaTex.dispose();
       caveAlphaTex.dispose();
+      godRayTex.dispose();
       fernFgTex.dispose();
       branchFgTex.dispose();
       midgroundMaterial.dispose();
@@ -395,6 +428,7 @@ export const LevelWorld: React.FC = () => {
     waterRippleTex,
     waterBodyAlphaTex,
     caveAlphaTex,
+    godRayTex,
     fernFgTex,
     branchFgTex,
     midgroundMaterial,
@@ -729,6 +763,28 @@ export const LevelWorld: React.FC = () => {
         intensity={2.4}
         distance={10}
       />
+
+      {/* Raios de Sol diagonais suaves atravessando a copa das árvores */}
+      {!level.lightningEnabled && gameMode !== 'storm' && (
+        <group position={[0, 4.6, -2.2]}>
+          {bgOffsets.map((offsetX, idx) => (
+            <mesh
+              key={`ray-${idx}`}
+              position={[offsetX * 2.1 + 10, 0, 0]}
+              rotation={[0, 0, -0.34]}
+            >
+              <planeGeometry args={[6.5, 13.5]} />
+              <meshBasicMaterial
+                map={godRayTex}
+                transparent
+                opacity={0.42}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
 
       {/* Partículas Atmosféricas */}
       <points ref={particlesRef}>

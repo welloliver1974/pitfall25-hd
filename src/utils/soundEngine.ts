@@ -115,7 +115,11 @@ class SoundEngine {
     }
   }
 
-  public updateMusic(active: boolean, fastTempo: boolean, dt: number) {
+  public updateMusic(
+    active: boolean,
+    mode: 'jungle' | 'cave' | 'intense',
+    dt: number
+  ) {
     if (!active || this.isMuted || this.musicMuted) {
       this.musicStepTimer = 0;
       return;
@@ -123,23 +127,27 @@ class SoundEngine {
     const ctx = this.initContext();
     if (!ctx) return;
 
-    const stepInterval = fastTempo ? 0.21 : 0.28;
+    const stepInterval = mode === 'intense' ? 0.145 : mode === 'cave' ? 0.24 : 0.185;
     this.musicStepTimer += dt;
     if (this.musicStepTimer < stepInterval) return;
     this.musicStepTimer -= stepInterval;
 
-    const step = this.musicStep % 8;
-    this.musicStep = (this.musicStep + 1) % 8;
+    const step = this.musicStep % 32;
+    this.musicStep = (this.musicStep + 1) % 32;
     const now = ctx.currentTime;
 
-    // Tambor grave nos tempos 0, 3, 4
-    if (step === 0 || step === 3 || step === 4) {
+    // 1. Percussão (Bumbo + Conga + Chocalho leve)
+    const isKick =
+      mode === 'intense'
+        ? step % 4 === 0 || step % 8 === 6
+        : step % 4 === 0 || step === 14 || step === 30;
+    if (isKick) {
       const drumOsc = ctx.createOscillator();
       const drumGain = ctx.createGain();
       drumOsc.type = 'sine';
-      drumOsc.frequency.setValueAtTime(step === 0 ? 105 : 88, now);
-      drumOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
-      drumGain.gain.setValueAtTime(step === 0 ? 0.075 : 0.052, now);
+      drumOsc.frequency.setValueAtTime(mode === 'intense' ? 120 : 102, now);
+      drumOsc.frequency.exponentialRampToValueAtTime(40, now + 0.11);
+      drumGain.gain.setValueAtTime(mode === 'cave' ? 0.045 : 0.068, now);
       drumGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
       drumOsc.connect(drumGain);
       drumGain.connect(ctx.destination);
@@ -147,40 +155,90 @@ class SoundEngine {
       drumOsc.stop(now + 0.12);
     }
 
-    // Conga suave nos contratempo 2 e 6
-    if (step === 2 || step === 6) {
+    if (mode !== 'cave' && (step % 4 === 2 || step === 11 || step === 27)) {
       const congaOsc = ctx.createOscillator();
       const congaGain = ctx.createGain();
       congaOsc.type = 'triangle';
-      congaOsc.frequency.setValueAtTime(step === 2 ? 235 : 275, now);
-      congaOsc.frequency.exponentialRampToValueAtTime(140, now + 0.065);
-      congaGain.gain.setValueAtTime(0.036, now);
-      congaGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      congaOsc.frequency.setValueAtTime(step % 8 === 2 ? 240 : 285, now);
+      congaOsc.frequency.exponentialRampToValueAtTime(145, now + 0.06);
+      congaGain.gain.setValueAtTime(0.032, now);
+      congaGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       congaOsc.connect(congaGain);
       congaGain.connect(ctx.destination);
       congaOsc.start(now);
-      congaOsc.stop(now + 0.075);
+      congaOsc.stop(now + 0.07);
     }
 
-    // Marimba pentatônica tropical nos passos 0, 2, 5, 7
-    const marimbaNotes: Record<number, number> = {
-      0: 293.66, // D4
-      2: 349.23, // F4
-      5: 440.0,  // A4
-      7: 392.0,  // G4
+    // 2. Baixo aventuresco (32 passos)
+    const jungleBass: Record<number, number> = {
+      0: 146.83, 3: 146.83, 4: 174.61, 6: 220.0,
+      8: 146.83, 11: 196.0, 12: 174.61, 14: 130.81,
+      16: 146.83, 19: 146.83, 20: 233.08, 22: 220.0,
+      24: 196.0, 26: 174.61, 28: 164.81, 30: 130.81,
     };
-    const freq = marimbaNotes[step];
-    if (freq) {
+    const caveBass: Record<number, number> = {
+      0: 98.0, 6: 116.54, 8: 98.0, 14: 130.81,
+      16: 98.0, 22: 110.0, 24: 87.31, 30: 110.0,
+    };
+    const intenseBass: Record<number, number> = {
+      0: 146.83, 2: 146.83, 4: 174.61, 6: 164.81,
+      8: 146.83, 10: 146.83, 12: 220.0, 14: 196.0,
+      16: 146.83, 18: 146.83, 20: 233.08, 22: 220.0,
+      24: 196.0, 26: 174.61, 28: 164.81, 30: 146.83,
+    };
+    const bassFreq =
+      mode === 'cave'
+        ? caveBass[step]
+        : mode === 'intense'
+          ? intenseBass[step]
+          : jungleBass[step];
+    if (bassFreq) {
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bOsc.type = 'triangle';
+      bOsc.frequency.setValueAtTime(bassFreq, now);
+      bGain.gain.setValueAtTime(mode === 'cave' ? 0.036 : 0.044, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      bOsc.connect(bGain);
+      bGain.connect(ctx.destination);
+      bOsc.start(now);
+      bOsc.stop(now + 0.16);
+    }
+
+    // 3. Melodia principal (Marimba / Cristal de Caverna / Tensão)
+    const jungleLead: Record<number, number> = {
+      0: 293.66, 2: 349.23, 4: 440.0, 7: 392.0,
+      10: 349.23, 12: 329.63, 14: 293.66,
+      16: 293.66, 18: 349.23, 20: 466.16, 22: 440.0,
+      24: 523.25, 26: 440.0, 28: 392.0, 30: 329.63,
+    };
+    const caveLead: Record<number, number> = {
+      2: 587.33, 5: 698.46, 10: 880.0, 14: 659.25,
+      18: 587.33, 21: 659.25, 26: 783.99, 29: 554.37,
+    };
+    const intenseLead: Record<number, number> = {
+      0: 440.0, 3: 523.25, 4: 587.33, 7: 523.25,
+      8: 440.0, 11: 466.16, 12: 587.33, 15: 659.25,
+      16: 440.0, 19: 523.25, 20: 698.46, 23: 659.25,
+      24: 587.33, 27: 523.25, 28: 440.0, 30: 392.0,
+    };
+    const leadFreq =
+      mode === 'cave'
+        ? caveLead[step]
+        : mode === 'intense'
+          ? intenseLead[step]
+          : jungleLead[step];
+    if (leadFreq) {
       const mOsc = ctx.createOscillator();
       const mGain = ctx.createGain();
-      mOsc.type = 'sine';
-      mOsc.frequency.setValueAtTime(freq, now);
-      mGain.gain.setValueAtTime(0.028, now);
-      mGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      mOsc.type = mode === 'intense' ? 'triangle' : 'sine';
+      mOsc.frequency.setValueAtTime(leadFreq, now);
+      mGain.gain.setValueAtTime(mode === 'cave' ? 0.022 : 0.03, now);
+      mGain.gain.exponentialRampToValueAtTime(0.001, now + (mode === 'cave' ? 0.28 : 0.16));
       mOsc.connect(mGain);
       mGain.connect(ctx.destination);
       mOsc.start(now);
-      mOsc.stop(now + 0.16);
+      mOsc.stop(now + (mode === 'cave' ? 0.28 : 0.16));
     }
   }
 
@@ -393,6 +451,22 @@ class SoundEngine {
     filter.connect(gain);
     gain.connect(ctx.destination);
     noise.start(now);
+
+    // Homenagem ao jingle clássico do cipó do Pitfall! do Atari
+    const vineNotes = [587.33, 739.99, 880.0, 739.99];
+    vineNotes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const nGain = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + idx * 0.07;
+      osc.frequency.setValueAtTime(freq, t0);
+      nGain.gain.setValueAtTime(0.095, t0);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+      osc.connect(nGain);
+      nGain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.12);
+    });
   }
 
   public playCrocSnap() {
@@ -652,6 +726,47 @@ class SoundEngine {
       gain.connect(ctx.destination);
       osc.start(t0);
       osc.stop(t0 + 0.34);
+    });
+  }
+
+  public playStartFanfare() {
+    const ctx = this.initContext();
+    if (!ctx) return;
+    const notes = [440.0, 554.37, 659.25, 880.0];
+    const now = ctx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + idx * 0.065;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.14, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.24);
+    });
+  }
+
+  public playSecretWallBreak() {
+    const ctx = this.initContext();
+    if (!ctx) return;
+    this.playCrumble();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const now = ctx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t0 = now + 0.08 + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.16, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.26);
     });
   }
 }

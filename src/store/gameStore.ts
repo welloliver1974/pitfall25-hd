@@ -161,6 +161,7 @@ interface GameState {
   toggleMusicMute: () => void;
   tickTimer: (delta: number) => void;
   collectTreasure: (id: string) => { points: number; combo: number };
+  collectSecretBonus: (points?: number) => void;
   collectHealItem: (id: string) => boolean;
   collectPowerUp: (id: string) => PowerUpType | null;
   consumeShield: () => void;
@@ -455,6 +456,20 @@ export const useGameStore = create<GameState>((set) => ({
     });
     return result;
   },
+
+  collectSecretBonus: (points = 5000) =>
+    set((state) => {
+      const nextScore = state.score + points;
+      const nextHigh = Math.max(state.highScore, nextScore);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pitfall_highscore', String(nextHigh));
+      }
+      return {
+        score: nextScore,
+        highScore: nextHigh,
+        shakeIntensity: 0.25,
+      };
+    }),
 
   collectHealItem: (id) => {
     let healed = false;

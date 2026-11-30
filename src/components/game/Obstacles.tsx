@@ -457,6 +457,93 @@ function createBossTexture(kind: 'croc-king' | 'serpent' | 'totem'): THREE.Canva
   return tex;
 }
 
+function createQuicksandTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 64, 12, 128, 64, 120);
+    grad.addColorStop(0, 'rgba(217, 155, 67, 0.96)');
+    grad.addColorStop(0.55, 'rgba(180, 120, 44, 0.92)');
+    grad.addColorStop(0.88, 'rgba(120, 74, 24, 0.72)');
+    grad.addColorStop(1, 'rgba(92, 52, 16, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(128, 64, 122, 56, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anéis concêntricos de sucção (estilo clássico Pitfall!)
+    ctx.strokeStyle = 'rgba(253, 224, 132, 0.55)';
+    ctx.lineWidth = 3;
+    [34, 62, 92].forEach((r) => {
+      ctx.beginPath();
+      ctx.ellipse(128, 64, r, r * 0.44, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = 'rgba(84, 48, 12, 0.65)';
+    ctx.lineWidth = 2.5;
+    [20, 48, 76].forEach((r) => {
+      ctx.beginPath();
+      ctx.ellipse(128, 64, r, r * 0.44, 0, 0.2, Math.PI * 1.6);
+      ctx.stroke();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSecretWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#332924';
+    ctx.fillRect(6, 4, 148, 248);
+
+    // Blocos antigos de pedra da caverna
+    ctx.fillStyle = '#4b3d35';
+    for (let row = 0; row < 6; row++) {
+      const y = 8 + row * 41;
+      const offset = row % 2 === 0 ? 0 : 28;
+      ctx.fillRect(10 + offset, y, 64, 35);
+      ctx.fillRect(80 - offset, y, 68, 35);
+    }
+
+    // Fissuras douradas brilhantes indicando passagem secreta quebrável
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(76, 18);
+    ctx.lineTo(62, 68);
+    ctx.lineTo(92, 118);
+    ctx.lineTo(68, 174);
+    ctx.lineTo(84, 238);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(62, 68);
+    ctx.lineTo(34, 92);
+    ctx.moveTo(92, 118);
+    ctx.lineTo(124, 140);
+    ctx.moveTo(68, 174);
+    ctx.lineTo(40, 200);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#1c1512';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(6, 4, 148, 248);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const TAR_BUBBLE_OFFSETS = [-0.36, -0.18, 0.02, 0.21, 0.37];
 
 const TREASURE_UV_OFFSETS: Record<'money' | 'silver' | 'gold' | 'diamond', [number, number]> = {
@@ -608,6 +695,8 @@ export const Obstacles: React.FC = () => {
   const portalArchTex = useMemo(() => createPortalArchTexture(), []);
   const dartTex = useMemo(() => createDartTexture(), []);
   const boulderTex = useMemo(() => createBoulderTexture(), []);
+  const quicksandTex = useMemo(() => createQuicksandTexture(), []);
+  const secretWallTex = useMemo(() => createSecretWallTexture(), []);
   const powerUpTextures = useMemo(
     () => ({
       shield: createPowerUpTexture('shield'),
@@ -649,6 +738,8 @@ export const Obstacles: React.FC = () => {
       portalArchTex.dispose();
       dartTex.dispose();
       boulderTex.dispose();
+      quicksandTex.dispose();
+      secretWallTex.dispose();
       Object.values(powerUpTextures).forEach((t) => t.dispose());
       Object.values(bossTextures).forEach((t) => t.dispose());
     };
@@ -666,6 +757,8 @@ export const Obstacles: React.FC = () => {
     portalArchTex,
     dartTex,
     boulderTex,
+    quicksandTex,
+    secretWallTex,
     powerUpTextures,
     bossTextures,
   ]);
@@ -692,6 +785,8 @@ export const Obstacles: React.FC = () => {
   const logSpriteRefs = useRef<(THREE.Mesh | null)[]>([]);
   const tarRefs = useRef<(THREE.Group | null)[]>([]);
   const tarBubbleRefs = useRef<(THREE.Mesh | null)[][]>([]);
+  const quicksandRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const secretWallRefs = useRef<(THREE.Group | null)[]>([]);
   const scorpRefs = useRef<(THREE.Group | null)[]>([]);
   const batRefs = useRef<(THREE.Group | null)[]>([]);
   const treasureRefs = useRef<(THREE.Group | null)[]>([]);
@@ -766,6 +861,19 @@ export const Obstacles: React.FC = () => {
           b.position.y = 0.06 + phase * 0.09;
         });
       }
+    });
+
+    level.quicksands?.forEach((qs, i) => {
+      const mesh = quicksandRefs.current[i];
+      if (!mesh) return;
+      const openFactor = Math.max(0.05, 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / qs.period + qs.phase));
+      mesh.scale.set(openFactor, 1, 1);
+    });
+
+    level.secretWalls?.forEach((sw, i) => {
+      const g = secretWallRefs.current[i];
+      if (!g) return;
+      g.visible = !vfxBus.brokenSecretWalls.has(sw.id);
     });
 
     level.scorpions.forEach((sc, i) => {
@@ -1060,6 +1168,49 @@ export const Obstacles: React.FC = () => {
               />
             </mesh>
           ))}
+        </group>
+      ))}
+
+      {/* Troncos Caídos Parados (Clássico Atari: pular sem perder tempo!) */}
+      {level.staticLogs?.map((slog) => (
+        <group key={slog.id} position={[slog.x, slog.y, 0.26]}>
+          <mesh position={[0, -0.39, -0.04]}>
+            <planeGeometry args={[1.3, 0.3]} />
+            <meshBasicMaterial map={shadowTex} transparent opacity={0.58} depthWrite={false} />
+          </mesh>
+          <mesh material={logMaterial}>
+            <planeGeometry args={[1.5, 1.5]} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Areia Movediça Pulsante (Abre e fecha em ciclo Atari!) */}
+      {level.quicksands?.map((qs, i) => (
+        <mesh
+          key={qs.id}
+          ref={(el) => {
+            quicksandRefs.current[i] = el;
+          }}
+          position={[qs.x, qs.y + 0.03, 0.19]}
+        >
+          <planeGeometry args={[qs.maxWidth + 0.6, 0.92]} />
+          <meshBasicMaterial map={quicksandTex} transparent depthWrite={false} />
+        </mesh>
+      ))}
+
+      {/* Paredes Secretas Quebráveis na Caverna (+5000 Bônus) */}
+      {level.secretWalls?.map((sw, i) => (
+        <group
+          key={sw.id}
+          ref={(el) => {
+            secretWallRefs.current[i] = el;
+          }}
+          position={[sw.x, sw.y, 0.25]}
+        >
+          <mesh>
+            <planeGeometry args={[1.45, 2.3]} />
+            <meshBasicMaterial map={secretWallTex} transparent />
+          </mesh>
         </group>
       ))}
 

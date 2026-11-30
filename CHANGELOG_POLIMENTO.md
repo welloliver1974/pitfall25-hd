@@ -340,3 +340,27 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 17 — Chefes de Fase:** adicionados **Jacaré-Rei** (Fase 2), **Serpente Guardiã** (Fase 3) e **Totem da Tempestade** (Fase 4) com barra de vida no HUD e dano ao pular sobre o topo.
 - **Fase 18 — Conquistas & Skins:** 6 conquistas salvas em `pitfall_v4_meta` com toast no HUD e 3 skins desbloqueáveis (**Clássico**, **Noturno**, **Dourado**).
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` recompilados.
+
+---
+
+## 15. Refino V5 (Fases 19–22) — Zero Halo nos Sprites, God Rays, Movimentação Fluida, Trilha 32-Step & Clássicos do Atari
+
+### Arquivos criados/alterados
+- `bake_explorer_alpha.ps1` *(novo — script de flood-fill RGBA externo + descontaminação de borda em C# para remover 100% da linha branca sem alterar camiseta/olhos)*
+- `public/assets/explorer-sheet.png`, `public/assets/explorer-run-sheet.png`, `public/assets/explorer-action-sheet.png` *(convertidos para RGBA nativo transparente)*
+- `src/utils/chromaKeyMaterial.ts` *(suporte a `useNativeAlpha`, amostragem 8-vizinhos e descontaminação de halo branco)*
+- `src/components/game/LevelWorld.tsx` *(feixes diagonais de luz solar / God Rays com `AdditiveBlending` na superfície)*
+- `src/utils/vfxBus.ts` *(`brokenSecretWalls`, `screenFlashColor`, `screenFlashIntensity`, `emitScreenFlash`)*
+- `src/utils/soundEngine.ts` *(sequenciador 32-step dinâmico para `jungle`/`cave`/`intense`, jingle clássico Atari de 4 notas ao agarrar cipós, `playStartFanfare()` e `playSecretWallBreak()`)*
+- `src/components/game/levelData.ts` & `src/store/gameStore.ts` *(`staticLogs`, `quicksands` pulsantes, `secretWalls` e `collectSecretBonus`)*
+- `src/components/game/Obstacles.tsx` *(renderização e animação de troncos parados, areia movediça pulsante e paredes secretas rachadas)*
+- `src/components/game/Player.tsx` *(ciclo de corrida fluido com 6 quadros, squash & stretch, skid dust, ledge vault de `0,30u`, troca de tema musical e colisões dos clássicos Atari)*
+- `src/components/game/HUD.tsx` *(overlay `screenFlashRef` via `requestAnimationFrame` sem re-renders + fanfarra de início)*
+- `PLAN_V5_REFINO_ATARI_PITFALL_25D.md` *(novo — Fases 19–22 marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Fase 19 — Visual & Halo Zero:** removida a borda branca ao redor do explorador com alfa RGBA real + descontaminação RGB, somado a *God Rays* na selva e vinheta sutil de impacto/coleta no HUD.
+- **Fase 20 — Game Feel & Movimento:** corrida suavizada em 6 quadros coerentes, squash/stretch ao pular e aterrissar, poeira na inversão rápida e subida automática em bordas até `0,30u` (*ledge vault*).
+- **Fase 21 — Áudio Clássico 0 MB:** música procedural de 32 passos adaptada para Selva, Caverna e Perseguição/Chefe, jingle retrô ao agarrar cipó e fanfarra de abertura de expedição.
+- **Fase 22 — Clássicos do Atari:** poços pulsantes de areia movediça, troncos parados além dos rolantes e parede secreta rachada em cada caverna escondendo `+5000` pontos (`SEGREDO!`).
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.

@@ -119,6 +119,28 @@ export interface PowerUpConfig {
   position: [number, number, number];
 }
 
+export interface StaticLogConfig {
+  id: string;
+  x: number;
+  y: number;
+}
+
+export interface QuicksandConfig {
+  id: string;
+  x: number;
+  y: number;
+  maxWidth: number;
+  period: number;
+  phase: number;
+}
+
+export interface SecretWallConfig {
+  id: string;
+  x: number;
+  y: number;
+  bonus: number;
+}
+
 export interface BossConfig {
   id: string;
   name: string;
@@ -167,7 +189,10 @@ export interface LevelDefinition {
   vines: VineConfig[];
   crocs: CrocConfig[];
   rollingLogs: LogConfig[];
+  staticLogs?: StaticLogConfig[];
   tarPits: TarPitConfig[];
+  quicksands?: QuicksandConfig[];
+  secretWalls?: SecretWallConfig[];
   scorpions: ScorpionConfig[];
   bats: BatConfig[];
   staticTraps: StaticTrapConfig[];
@@ -324,6 +349,17 @@ const LEVEL_1: LevelDefinition = {
     { id: 'l1-tar2', x: 184, y: 0.01, baseWidth: 3.6 },
     { id: 'l1-tar3', x: 252, y: 0.01, baseWidth: 3.8 },
   ],
+  staticLogs: [
+    { id: 'l1-slog1', x: 70, y: 0.42 },
+    { id: 'l1-slog2', x: 209, y: 0.42 },
+  ],
+  quicksands: [
+    { id: 'l1-qs1', x: 112, y: 0.01, maxWidth: 3.4, period: 4.4, phase: 0.0 },
+    { id: 'l1-qs2', x: 219, y: 0.01, maxWidth: 3.6, period: 4.0, phase: 1.5 },
+  ],
+  secretWalls: [
+    { id: 'l1-sec1', x: 214, y: -3.2, bonus: 5000 },
+  ],
   staticTraps: [
     { id: 'l1-trap1', x: 34, y: 0.45, kind: 'snake' },
     { id: 'l1-trap2', x: 104, y: 0.45, kind: 'fire' },
@@ -469,6 +505,17 @@ const LEVEL_2: LevelDefinition = {
     { id: 'l2-tar2', x: 160, y: 0.01, baseWidth: 3.8 },
     { id: 'l2-tar3', x: 266, y: 0.01, baseWidth: 4.2 },
     { id: 'l2-tar4', x: 356, y: 0.01, baseWidth: 3.8 },
+  ],
+  staticLogs: [
+    { id: 'l2-slog1', x: 88, y: 0.42 },
+    { id: 'l2-slog2', x: 254, y: 0.42 },
+  ],
+  quicksands: [
+    { id: 'l2-qs1', x: 132, y: 0.01, maxWidth: 3.6, period: 4.2, phase: 0.5 },
+    { id: 'l2-qs2', x: 304, y: 0.01, maxWidth: 3.8, period: 3.8, phase: 2.0 },
+  ],
+  secretWalls: [
+    { id: 'l2-sec1', x: 122, y: -3.2, bonus: 5000 },
   ],
   staticTraps: [
     { id: 'l2-trap1', x: 33, y: 0.45, kind: 'snake' },
@@ -633,6 +680,17 @@ const LEVEL_3: LevelDefinition = {
     { id: 'l3-tar2', x: 186, y: 0.01, baseWidth: 3.8 },
     { id: 'l3-tar3', x: 298, y: 0.01, baseWidth: 4.2 },
     { id: 'l3-tar4', x: 464, y: 0.01, baseWidth: 3.6 },
+  ],
+  staticLogs: [
+    { id: 'l3-slog1', x: 96, y: 0.42 },
+    { id: 'l3-slog2', x: 280, y: 0.42 },
+  ],
+  quicksands: [
+    { id: 'l3-qs1', x: 152, y: 0.01, maxWidth: 3.6, period: 4.0, phase: 0.2 },
+    { id: 'l3-qs2', x: 338, y: 0.01, maxWidth: 3.8, period: 3.7, phase: 1.6 },
+  ],
+  secretWalls: [
+    { id: 'l3-sec1', x: 144, y: -3.2, bonus: 5000 },
   ],
   staticTraps: [
     { id: 'l3-trap1', x: 34, y: 0.45, kind: 'snake' },
@@ -808,6 +866,17 @@ const LEVEL_4: LevelDefinition = {
     { id: 'l4-tar3', x: 492, y: 0.01, baseWidth: 4.2 },
     { id: 'l4-tar4', x: 552, y: 0.01, baseWidth: 3.8 },
   ],
+  staticLogs: [
+    { id: 'l4-slog1', x: 102, y: 0.42 },
+    { id: 'l4-slog2', x: 344, y: 0.42 },
+  ],
+  quicksands: [
+    { id: 'l4-qs1', x: 168, y: 0.01, maxWidth: 3.8, period: 3.8, phase: 0.8 },
+    { id: 'l4-qs2', x: 438, y: 0.01, maxWidth: 3.8, period: 3.6, phase: 2.1 },
+  ],
+  secretWalls: [
+    { id: 'l4-sec1', x: 158, y: -3.2, bonus: 5000 },
+  ],
   staticTraps: [
     { id: 'l4-trap1', x: 34, y: 0.45, kind: 'snake' },
     { id: 'l4-trap2', x: 118, y: 0.45, kind: 'fire' },
@@ -890,7 +959,10 @@ function buildEndlessLevel(): LevelDefinition {
   const vines: VineConfig[] = [];
   const crocs: CrocConfig[] = [];
   const rollingLogs: LogConfig[] = [];
+  const staticLogs: StaticLogConfig[] = [];
   const tarPits: TarPitConfig[] = [];
+  const quicksands: QuicksandConfig[] = [];
+  const secretWalls: SecretWallConfig[] = [];
   const staticTraps: StaticTrapConfig[] = [];
   const scorpions: ScorpionConfig[] = [];
   const bats: BatConfig[] = [];
@@ -947,6 +1019,14 @@ function buildEndlessLevel(): LevelDefinition {
           y: -1.1,
           period: Math.max(2.3, 3.3 - block * 0.04),
           phase: block * 0.5,
+        });
+      }
+      if (block % 6 === 4) {
+        secretWalls.push({
+          id: `inf-sec-${block}`,
+          x: bx + 54,
+          y: -3.2,
+          bonus: 5000,
         });
       }
       const trMeta = tTypes[(block + 1) % tTypes.length];
@@ -1006,6 +1086,14 @@ function buildEndlessLevel(): LevelDefinition {
         crumbling: true,
       });
       const trMeta = tTypes[block % tTypes.length];
+      quicksands.push({
+        id: `inf-qs-${block}`,
+        x: bx + 38,
+        y: 0.01,
+        maxWidth: 3.6,
+        period: Math.max(3.2, 4.2 - block * 0.04),
+        phase: block * 0.5,
+      });
       treasures.push({
         id: `inf-trs-${block}`,
         name: trMeta.name,
@@ -1016,6 +1104,7 @@ function buildEndlessLevel(): LevelDefinition {
     } else if (pattern === 2) {
       // Piche + cobras + fogueira + pedra quebradiça no vão
       tarPits.push({ id: `inf-tar-${block}`, x: bx + 20, y: 0.01, baseWidth: 3.8 });
+      staticLogs.push({ id: `inf-slog-${block}`, x: bx + 60, y: 0.42 });
       gaps.push({ id: `inf-gap-${block}`, x: bx + 40, width: 11.0, y: -0.78, hasWater: false });
       extraStones.push({
         id: `inf-st-${block}`,
@@ -1084,7 +1173,10 @@ function buildEndlessLevel(): LevelDefinition {
     vines,
     crocs,
     rollingLogs,
+    staticLogs,
     tarPits,
+    quicksands,
+    secretWalls,
     scorpions,
     bats,
     staticTraps,

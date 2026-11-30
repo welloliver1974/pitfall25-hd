@@ -134,6 +134,7 @@ export const HUD: React.FC = () => {
   const playerMarkerRef = useRef<HTMLDivElement>(null);
   const biomeLabelRef = useRef<HTMLSpanElement>(null);
   const logWarningRef = useRef<HTMLDivElement>(null);
+  const screenFlashRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadHighScore();
@@ -195,6 +196,15 @@ export const HUD: React.FC = () => {
           ? 'translateX(0)'
           : 'translateX(12px)';
       }
+      if (screenFlashRef.current) {
+        if (vfxBus.screenFlashIntensity > 0.005) {
+          screenFlashRef.current.style.background = `radial-gradient(circle at center, transparent 42%, ${vfxBus.screenFlashColor} 100%)`;
+          screenFlashRef.current.style.opacity = String(vfxBus.screenFlashIntensity);
+          vfxBus.screenFlashIntensity = Math.max(0, vfxBus.screenFlashIntensity - 0.045);
+        } else {
+          screenFlashRef.current.style.opacity = '0';
+        }
+      }
       rafId = requestAnimationFrame(updateHudLive);
     };
 
@@ -204,11 +214,13 @@ export const HUD: React.FC = () => {
 
   const handleStart = () => {
     soundEngine.startAmbience();
+    soundEngine.playStartFanfare();
     startGame();
   };
 
   const handleNextLevel = () => {
     soundEngine.startAmbience();
+    soundEngine.playStartFanfare();
     nextLevel();
   };
 
@@ -230,6 +242,7 @@ export const HUD: React.FC = () => {
 
   return (
     <>
+      <div ref={screenFlashRef} className="pointer-events-none fixed inset-0 z-10 opacity-0" />
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(0.375rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:p-5">
         {/* Barra Superior de Expedição */}
         <div className="flex flex-nowrap items-start justify-between gap-1.5 sm:gap-2">

@@ -40,6 +40,7 @@ class VfxBus {
   public playerDistance = 0;
   public incomingLogWarning = false;
   public activeCheckpoints = new Set<number>();
+  public brokenSecretWalls = new Set<string>();
   public crumblingStates = new Map<string, CrumbleState>();
   public boulderActive = false;
   public boulderX = -100;
@@ -49,7 +50,14 @@ class VfxBus {
   public bossY = 0.6;
   public bossFacing = -1;
   public bossHitFlash = 0;
+  public screenFlashColor = '#ef4444';
+  public screenFlashIntensity = 0;
   public dustQueue: DustEvent[] = [];
+
+  public emitScreenFlash(color: string, intensity = 0.35) {
+    this.screenFlashColor = color;
+    this.screenFlashIntensity = Math.max(this.screenFlashIntensity, intensity);
+  }
   public splashQueue: SplashEvent[] = [];
   public sparkleQueue: SparkleEvent[] = [];
   public textQueue: FloatingTextEvent[] = [];
@@ -81,7 +89,9 @@ class VfxBus {
     this.playerDistance = 0;
     this.incomingLogWarning = false;
     this.activeCheckpoints.clear();
+    this.brokenSecretWalls.clear();
     this.crumblingStates.clear();
+    this.screenFlashIntensity = 0;
     this.boulderActive = false;
     this.boulderX = -100;
     this.boulderY = 1.6;
