@@ -1,0 +1,828 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  Volume2,
+  VolumeX,
+  Music,
+  Pause,
+  Play,
+  RotateCcw,
+  Compass,
+  MapPin,
+  AlertTriangle,
+  CloudLightning,
+  Sun,
+  Infinity as InfinityIcon,
+  Trophy,
+  Lock,
+  Sparkles,
+  ArrowRight,
+  Flame,
+  Shield,
+  Zap,
+  Magnet,
+  Feather,
+  Skull,
+  Award,
+} from 'lucide-react';
+import {
+  ACHIEVEMENT_LABELS,
+  EXPLORER_SKINS,
+  useGameStore,
+  TreasureItem,
+  RankGrade,
+} from '@/store/gameStore';
+import { soundEngine } from '@/utils/soundEngine';
+import { vfxBus } from '@/utils/vfxBus';
+import { CAMPAIGN_LEVELS, getLevelData, SECTION_WIDTH } from './levelData';
+
+const TreasureBadgeIcon: React.FC<{ type: TreasureItem['type'] }> = ({ type }) => {
+  if (type === 'money') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+        <path d="M9 3h6l-1 3h-4L9 3z" fill="#b45309" />
+        <path
+          d="M7 7c-1.8 2.2-3 5.4-3 8.5C4 19 7.2 21 12 21s8-2 8-5.5c0-3.1-1.2-6.3-3-8.5H7z"
+          fill="#d97706"
+          stroke="#fde68a"
+          strokeWidth="1.2"
+        />
+        <text x="12" y="16.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#fef3c7">
+          $
+        </text>
+      </svg>
+    );
+  }
+  if (type === 'silver') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+        <polygon points="4,17 7,12 15,12 13,17" fill="#cbd5e1" stroke="#f8fafc" strokeWidth="1" />
+        <polygon points="10,17 13,12 20,12 18,17" fill="#94a3b8" stroke="#e2e8f0" strokeWidth="1" />
+        <polygon points="7,12 10,7 17,7 15,12" fill="#f1f5f9" stroke="#ffffff" strokeWidth="1" />
+      </svg>
+    );
+  }
+  if (type === 'gold') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+        <polygon points="4,17 7,12 15,12 13,17" fill="#eab308" stroke="#fef08a" strokeWidth="1" />
+        <polygon points="10,17 13,12 20,12 18,17" fill="#ca8a04" stroke="#fde047" strokeWidth="1" />
+        <polygon points="7,12 10,7 17,7 15,12" fill="#facc15" stroke="#fef9c3" strokeWidth="1" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <circle cx="12" cy="15" r="5" fill="none" stroke="#facc15" strokeWidth="2.4" />
+      <polygon points="12,3 17,7.5 12,11.5 7,7.5" fill="#22d3ee" stroke="#cffafe" strokeWidth="1" />
+    </svg>
+  );
+};
+
+const RANK_STYLE: Record<RankGrade, string> = {
+  S: 'border-amber-300 bg-amber-400/20 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.35)]',
+  A: 'border-emerald-400 bg-emerald-400/20 text-emerald-300',
+  B: 'border-sky-400 bg-sky-400/20 text-sky-300',
+  C: 'border-zinc-400 bg-zinc-400/20 text-zinc-200',
+};
+
+export const HUD: React.FC = () => {
+  const status = useGameStore((s) => s.status);
+  const gameMode = useGameStore((s) => s.gameMode);
+  const currentLevelId = useGameStore((s) => s.currentLevelId);
+  const unlockedLevel = useGameStore((s) => s.unlockedLevel);
+  const score = useGameStore((s) => s.score);
+  const highScore = useGameStore((s) => s.highScore);
+  const lives = useGameStore((s) => s.lives);
+  const health = useGameStore((s) => s.health);
+  const timeRemaining = useGameStore((s) => s.timeRemaining);
+  const hasIdol = useGameStore((s) => s.hasIdol);
+  const comboCount = useGameStore((s) => s.comboCount);
+  const comboTimer = useGameStore((s) => s.comboTimer);
+  const currentDistance = useGameStore((s) => s.currentDistance);
+  const endlessBestDistance = useGameStore((s) => s.endlessBestDistance);
+  const treasures = useGameStore((s) => s.treasures);
+  const hasShield = useGameStore((s) => s.hasShield);
+  const speedTimer = useGameStore((s) => s.speedTimer);
+  const magnetTimer = useGameStore((s) => s.magnetTimer);
+  const doubleJumpTimer = useGameStore((s) => s.doubleJumpTimer);
+  const bossActive = useGameStore((s) => s.bossActive);
+  const bossName = useGameStore((s) => s.bossName);
+  const bossHp = useGameStore((s) => s.bossHp);
+  const bossMaxHp = useGameStore((s) => s.bossMaxHp);
+  const achievements = useGameStore((s) => s.achievements);
+  const recentAchievement = useGameStore((s) => s.recentAchievement);
+  const selectedSkin = useGameStore((s) => s.selectedSkin);
+  const isMuted = useGameStore((s) => s.isMuted);
+  const musicMuted = useGameStore((s) => s.musicMuted);
+  const lastRank = useGameStore((s) => s.lastRank);
+  const leaderboard = useGameStore((s) => s.leaderboard);
+  const setGameMode = useGameStore((s) => s.setGameMode);
+  const selectLevel = useGameStore((s) => s.selectLevel);
+  const setSelectedSkin = useGameStore((s) => s.setSelectedSkin);
+  const clearRecentAchievement = useGameStore((s) => s.clearRecentAchievement);
+  const startGame = useGameStore((s) => s.startGame);
+  const nextLevel = useGameStore((s) => s.nextLevel);
+  const loadHighScore = useGameStore((s) => s.loadHighScore);
+  const togglePause = useGameStore((s) => s.togglePause);
+  const toggleMute = useGameStore((s) => s.toggleMute);
+  const toggleMusicMute = useGameStore((s) => s.toggleMusicMute);
+
+  const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
+
+  const playerMarkerRef = useRef<HTMLDivElement>(null);
+  const biomeLabelRef = useRef<HTMLSpanElement>(null);
+  const logWarningRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    loadHighScore();
+  }, [loadHighScore]);
+
+  useEffect(() => {
+    soundEngine.setMuted(isMuted);
+  }, [isMuted]);
+
+  useEffect(() => {
+    soundEngine.setMusicMuted(musicMuted);
+  }, [musicMuted]);
+
+  useEffect(() => {
+    if (status === 'victory') {
+      soundEngine.playVictory();
+    } else if (status === 'gameover') {
+      soundEngine.playGameOver();
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (!recentAchievement) return;
+    const id = setTimeout(() => clearRecentAchievement(), 3500);
+    return () => clearTimeout(id);
+  }, [recentAchievement, clearRecentAchievement]);
+
+  // Atualiza marcador do explorador no minimapa, distância e alerta de tronco sem re-renders
+  useEffect(() => {
+    if (status !== 'playing') return;
+    let rafId = 0;
+
+    const updateHudLive = () => {
+      const pct = Math.max(0, Math.min(100, (vfxBus.playerX / level.worldMaxX) * 100));
+      const inCave = vfxBus.playerY < -1.5;
+      const screenNum = Math.min(
+        level.totalSections,
+        Math.max(1, Math.floor(vfxBus.playerX / SECTION_WIDTH) + 1)
+      );
+
+      if (playerMarkerRef.current) {
+        playerMarkerRef.current.style.left = `${pct}%`;
+        playerMarkerRef.current.style.top = inCave ? '74%' : '26%';
+      }
+      if (biomeLabelRef.current) {
+        if (gameMode === 'endless') {
+          biomeLabelRef.current.textContent = `${vfxBus.playerDistance}m · ${
+            inCave ? 'Caverna' : 'Selva'
+          }`;
+        } else {
+          biomeLabelRef.current.textContent = `F${level.id} · ${screenNum}/${level.totalSections} · ${
+            inCave ? 'Caverna' : 'Selva'
+          }`;
+        }
+      }
+      if (logWarningRef.current) {
+        logWarningRef.current.style.opacity = vfxBus.incomingLogWarning ? '1' : '0';
+        logWarningRef.current.style.transform = vfxBus.incomingLogWarning
+          ? 'translateX(0)'
+          : 'translateX(12px)';
+      }
+      rafId = requestAnimationFrame(updateHudLive);
+    };
+
+    rafId = requestAnimationFrame(updateHudLive);
+    return () => cancelAnimationFrame(rafId);
+  }, [status, level.worldMaxX, level.totalSections, level.id, gameMode]);
+
+  const handleStart = () => {
+    soundEngine.startAmbience();
+    startGame();
+  };
+
+  const handleNextLevel = () => {
+    soundEngine.startAmbience();
+    nextLevel();
+  };
+
+  const collectedCount = treasures.filter((t) => t.collected).length;
+  const portalUnlocked = Boolean(
+    hasIdol &&
+      collectedCount >= level.requiredTreasures &&
+      (!level.boss || bossHp <= 0)
+  );
+  const minutes = Math.floor(timeRemaining / 60);
+  const seconds = Math.floor(timeRemaining % 60);
+  const formattedTime =
+    gameMode === 'endless'
+      ? 'INF'
+      : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+  const types: TreasureItem['type'][] = ['money', 'silver', 'gold', 'diamond'];
+  const comboMultLabel = comboCount >= 4 ? 'x2.0' : comboCount >= 2 ? 'x1.5' : null;
+
+  return (
+    <>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(0.375rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:p-5">
+        {/* Barra Superior de Expedição */}
+        <div className="flex flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
+          {/* Placar + Tesouros + Combo + Ídolo */}
+          <div className="flex shrink-0 flex-col gap-1.5 rounded-xl border border-amber-500/40 bg-stone-950/75 px-4 py-2 shadow-lg backdrop-blur-md [@media(max-height:520px)]:gap-0.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1">
+            <div className="flex items-baseline gap-2.5 [@media(max-height:520px)]:gap-1.5">
+              <div className="text-xl font-black tracking-wider text-amber-400 drop-shadow sm:text-2xl [@media(max-height:520px)]:text-sm">
+                {score.toLocaleString('en-US')}
+              </div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-amber-200/70 [@media(max-height:520px)]:text-[9px]">
+                REC {highScore.toLocaleString('en-US')}
+              </div>
+              {comboMultLabel && comboTimer > 0 && (
+                <span className="flex items-center gap-0.5 rounded bg-orange-500/25 px-1.5 py-0.5 text-[10px] font-black text-orange-300 [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px]">
+                  <Flame className="h-3 w-3" /> {comboMultLabel}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-amber-500/20 pt-1 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:pt-0.5">
+              {gameMode !== 'endless' ? (
+                <>
+                  <span
+                    className={`text-[11px] font-bold uppercase tracking-wider [@media(max-height:520px)]:text-[10px] ${
+                      collectedCount >= level.requiredTreasures
+                        ? 'text-emerald-300'
+                        : 'text-amber-200'
+                    }`}
+                  >
+                    {collectedCount}/{level.requiredTreasures}
+                  </span>
+                  <span
+                    className={`flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-bold [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px] ${
+                      hasIdol
+                        ? 'bg-amber-400/25 text-amber-300'
+                        : 'bg-white/5 text-zinc-400'
+                    }`}
+                    title={hasIdol ? 'Ídolo Maia coletado' : 'Busque o Ídolo Maia na caverna'}
+                  >
+                    {hasIdol ? (
+                      <Sparkles className="h-2.5 w-2.5 text-amber-300" />
+                    ) : (
+                      <Lock className="h-2.5 w-2.5" />
+                    )}
+                    Ídolo
+                  </span>
+                </>
+              ) : (
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 [@media(max-height:520px)]:text-[10px]">
+                  {collectedCount}
+                </span>
+              )}
+
+              <div className="flex items-center gap-1.5 [@media(max-height:520px)]:gap-1">
+                {types.map((tp) => {
+                  const items = treasures.filter((t) => t.type === tp);
+                  const got = items.filter((t) => t.collected).length;
+                  return (
+                    <div
+                      key={tp}
+                      className={`flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-bold [@media(max-height:520px)]:px-0.5 [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px] ${
+                        got === items.length && items.length > 0
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-white/5 text-amber-100/90'
+                      }`}
+                    >
+                      <TreasureBadgeIcon type={tp} />
+                      <span>{got}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Relógio + Minimapa Linear Dinâmico */}
+          <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-amber-500/40 bg-stone-950/75 px-4 py-2 shadow-lg backdrop-blur-md [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1">
+            <div className="flex items-center gap-2 [@media(max-height:520px)]:gap-1">
+              <span className="text-lg font-black tracking-widest text-amber-300 sm:text-xl [@media(max-height:520px)]:text-sm">
+                {formattedTime}
+              </span>
+              {status === 'playing' && (
+                <span
+                  ref={biomeLabelRef}
+                  className="flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-200 [@media(max-height:520px)]:px-1.5 [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px]"
+                >
+                  {gameMode === 'endless'
+                    ? '0m · Selva'
+                    : `F${level.id} · 1/${level.totalSections} · Selva`}
+                </span>
+              )}
+              {(gameMode === 'storm' || level.lightningEnabled) && (
+                <span className="flex items-center gap-1 rounded-md bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300 [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px]">
+                  <CloudLightning className="h-3 w-3" />
+                </span>
+              )}
+            </div>
+
+            <div className="relative h-6 w-48 overflow-hidden rounded-md border border-amber-500/25 bg-black/50 sm:w-64 [@media(max-height:520px)]:h-4 [@media(max-height:520px)]:w-28 sm:[@media(max-height:520px)]:w-36">
+              <div className="absolute left-0 right-0 top-[30%] h-[1px] bg-emerald-500/35" />
+              <div className="absolute left-0 right-0 top-[74%] h-[1px] bg-amber-700/40" />
+
+              {treasures.map((tr) => {
+                const leftPct = Math.max(2, Math.min(97, (tr.position[0] / level.worldMaxX) * 100));
+                const inCave = tr.position[1] < -1.5;
+                return (
+                  <div
+                    key={tr.id}
+                    style={{ left: `${leftPct}%`, top: inCave ? '74%' : '30%' }}
+                    className={`absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                      tr.collected
+                        ? 'bg-emerald-400/30'
+                        : tr.type === 'diamond'
+                          ? 'bg-cyan-300'
+                          : 'bg-amber-400'
+                    }`}
+                  />
+                );
+              })}
+
+              {/* Marcador do Ídolo Maia no minimapa */}
+              {level.idolPosition && (
+                <div
+                  style={{
+                    left: `${Math.max(2, Math.min(97, (level.idolPosition[0] / level.worldMaxX) * 100))}%`,
+                    top: '74%',
+                  }}
+                  className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 ${
+                    hasIdol
+                      ? 'bg-emerald-400/40'
+                      : 'bg-yellow-300 ring-1 ring-amber-500 shadow-[0_0_6px_#fde047]'
+                  }`}
+                />
+              )}
+
+              {/* Marcador do Portal Maia */}
+              {level.portalX !== null && (
+                <div
+                  style={{ left: '98.5%', top: '30%' }}
+                  className={`absolute h-3 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm ${
+                    portalUnlocked ? 'bg-teal-300 shadow-[0_0_6px_#2dd4bf]' : 'bg-rose-400/80'
+                  }`}
+                />
+              )}
+
+              <div
+                ref={playerMarkerRef}
+                style={{ left: '1%', top: '26%' }}
+                className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-amber-400 shadow-[0_0_8px_#fff]"
+              />
+            </div>
+          </div>
+
+          {/* Saúde, Vidas e Controles */}
+          <div className="flex shrink-0 items-center gap-3 rounded-xl border border-amber-500/40 bg-stone-950/75 px-4 py-2 shadow-lg backdrop-blur-md [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1">
+            <div className="flex items-center gap-1.5 [@media(max-height:520px)]:gap-0.5">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`text-lg transition-transform [@media(max-height:520px)]:text-sm ${
+                    idx < health ? 'scale-100 text-rose-500' : 'scale-75 text-zinc-600'
+                  }`}
+                >
+                  ♥
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5 border-l border-amber-500/20 pl-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:pl-1.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-700 text-xs font-bold text-amber-100 ring-2 ring-amber-400 [@media(max-height:520px)]:h-5 [@media(max-height:520px)]:w-5">
+                <MapPin className="h-3.5 w-3.5 text-amber-200 [@media(max-height:520px)]:h-3 [@media(max-height:520px)]:w-3" />
+              </div>
+              <span className="text-lg font-extrabold text-white [@media(max-height:520px)]:text-sm">
+                x{lives}
+              </span>
+            </div>
+
+            <div className="pointer-events-auto ml-1 flex items-center gap-1.5 [@media(max-height:520px)]:ml-0.5 [@media(max-height:520px)]:gap-1">
+              <button
+                onClick={toggleMusicMute}
+                title={musicMuted ? 'Ativar música tribal' : 'Silenciar música tribal'}
+                className={`rounded-lg p-2 transition [@media(max-height:520px)]:p-1.5 ${
+                  musicMuted || isMuted
+                    ? 'bg-white/5 text-zinc-500 hover:bg-white/10'
+                    : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                }`}
+                aria-label="Alternar música"
+              >
+                <Music className="h-4 w-4" />
+              </button>
+              <button
+                onClick={toggleMute}
+                title={isMuted ? 'Ativar áudio' : 'Silenciar tudo'}
+                className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20 [@media(max-height:520px)]:p-1.5"
+                aria-label="Alternar som"
+              >
+                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
+              {status === 'playing' || status === 'paused' ? (
+                <button
+                  onClick={togglePause}
+                  className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20 [@media(max-height:520px)]:p-1.5"
+                  aria-label="Pausar"
+                >
+                  {status === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        {/* Power-ups Ativos, Barra do Chefe & Toast de Conquista */}
+        {status === 'playing' && (
+          <div className="mt-1.5 flex flex-col items-center gap-1.5">
+            {(hasShield || speedTimer > 0 || magnetTimer > 0 || doubleJumpTimer > 0) && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {hasShield && (
+                  <span className="flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-950/80 px-2 py-0.5 text-[10px] font-bold text-sky-300 shadow">
+                    <Shield className="h-3 w-3" /> Escudo
+                  </span>
+                )}
+                {speedTimer > 0 && (
+                  <span className="flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-950/80 px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow">
+                    <Zap className="h-3 w-3" /> {Math.ceil(speedTimer)}s
+                  </span>
+                )}
+                {magnetTimer > 0 && (
+                  <span className="flex items-center gap-1 rounded-full border border-pink-400/50 bg-pink-950/80 px-2 py-0.5 text-[10px] font-bold text-pink-300 shadow">
+                    <Magnet className="h-3 w-3" /> {Math.ceil(magnetTimer)}s
+                  </span>
+                )}
+                {doubleJumpTimer > 0 && (
+                  <span className="flex items-center gap-1 rounded-full border border-lime-400/50 bg-lime-950/80 px-2 py-0.5 text-[10px] font-bold text-lime-300 shadow">
+                    <Feather className="h-3 w-3" /> {Math.ceil(doubleJumpTimer)}s
+                  </span>
+                )}
+              </div>
+            )}
+
+            {bossActive && bossHp > 0 && (
+              <div className="w-60 rounded-xl border border-rose-500/55 bg-stone-950/85 px-3 py-1.5 shadow-lg backdrop-blur-md sm:w-72 [@media(max-height:520px)]:w-52 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1">
+                <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-rose-300">
+                  <span className="flex items-center gap-1">
+                    <Skull className="h-3 w-3" /> {bossName}
+                  </span>
+                  <span className="text-[9px] text-amber-200/80">Pule por cima!</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-black/70 ring-1 ring-rose-500/30">
+                  <div
+                    style={{ width: `${Math.max(0, (bossHp / Math.max(1, bossMaxHp)) * 100)}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-400 transition-all duration-200"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {recentAchievement && (
+          <div className="mx-auto mt-1.5 flex w-fit items-center gap-1.5 rounded-full border border-amber-400/70 bg-stone-950/90 px-3 py-1 text-[11px] font-black text-amber-300 shadow-lg backdrop-blur-md">
+            <Award className="h-3.5 w-3.5 text-amber-400" />
+            <span>Conquista: {ACHIEVEMENT_LABELS[recentAchievement]}</span>
+          </div>
+        )}
+
+        {/* Aviso Discreto de Tronco Rolante na Borda Direita */}
+        {status === 'playing' && (
+          <div
+            ref={logWarningRef}
+            style={{ opacity: 0, transform: 'translateX(12px)' }}
+            className="fixed right-4 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-xl border border-rose-500/70 bg-rose-950/85 px-3 py-2 text-xs font-black uppercase tracking-wider text-rose-200 shadow-lg backdrop-blur-sm transition-all duration-150 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1 [@media(max-height:520px)]:text-[10px]"
+          >
+            <AlertTriangle className="h-4 w-4 animate-pulse text-amber-400" />
+            <span>Tronco!</span>
+          </div>
+        )}
+      </div>
+
+      {/* Overlays: Menu / Pausa / Vitória / Game Over */}
+      {status !== 'playing' && (
+        <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-black/35 p-2 sm:p-4">
+          <div
+            className={`max-h-[92dvh] w-full overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/92 p-5 text-center shadow-2xl backdrop-blur-lg sm:p-6 [@media(max-height:520px)]:p-3.5 ${
+              status === 'menu'
+                ? 'max-w-lg [@media(max-height:520px)]:max-w-2xl'
+                : 'max-w-md [@media(max-height:520px)]:max-w-lg'
+            }`}
+          >
+            {status === 'menu' && (
+              <div className="grid grid-cols-1 [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-3">
+                <div>
+                  <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40 [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8">
+                    <Compass className="h-6 w-6 [@media(max-height:520px)]:h-4 [@media(max-height:520px)]:w-4" />
+                  </div>
+
+                  <h1 className="mb-1 text-2xl font-black tracking-wide text-amber-400 sm:text-3xl [@media(max-height:520px)]:text-lg">
+                    PITFALL! 2.5D HD
+                  </h1>
+                  <p className="mb-3 text-xs text-zinc-300 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:text-[10px]">
+                    {gameMode === 'endless'
+                      ? 'Corrida infinita com velocidade crescente. Sobreviva e bata seu recorde em metros!'
+                      : `Explore cavernas para pegar o Ídolo Maia e ${level.requiredTreasures} tesouros para abrir o Portal.`}
+                  </p>
+
+                  {/* Seletor de Modo: Clássica / Tempestade / Infinito */}
+                  <div className="mb-3 grid grid-cols-3 gap-1.5 [@media(max-height:520px)]:mb-0">
+                    <button
+                      type="button"
+                      onClick={() => setGameMode('classic')}
+                      className={`flex flex-col items-center gap-0.5 rounded-xl border p-2 text-[11px] transition [@media(max-height:520px)]:p-1.5 [@media(max-height:520px)]:text-[10px] ${
+                        gameMode === 'classic'
+                          ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                          : 'border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10'
+                      }`}
+                    >
+                      <Sun className="h-3.5 w-3.5 text-amber-400" />
+                      <span className="font-bold">Campanha</span>
+                      <span className="text-[9px] opacity-80">Clássica</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGameMode('storm')}
+                      className={`flex flex-col items-center gap-0.5 rounded-xl border p-2 text-[11px] transition [@media(max-height:520px)]:p-1.5 [@media(max-height:520px)]:text-[10px] ${
+                        gameMode === 'storm'
+                          ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                          : 'border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10'
+                      }`}
+                    >
+                      <CloudLightning className="h-3.5 w-3.5 text-sky-400" />
+                      <span className="font-bold">Tempestade</span>
+                      <span className="text-[9px] opacity-80">+20% vel · +25% pts</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGameMode('endless')}
+                      className={`flex flex-col items-center gap-0.5 rounded-xl border p-2 text-[11px] transition [@media(max-height:520px)]:p-1.5 [@media(max-height:520px)]:text-[10px] ${
+                        gameMode === 'endless'
+                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                          : 'border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10'
+                      }`}
+                    >
+                      <InfinityIcon className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="font-bold">Infinito</span>
+                      <span className="text-[9px] opacity-80">Sem fim</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-center">
+                  {/* Seletor das 4 Fases da Campanha */}
+                  {gameMode !== 'endless' ? (
+                    <div className="mb-3 grid grid-cols-2 gap-1.5 [@media(max-height:520px)]:mb-2">
+                      {CAMPAIGN_LEVELS.map((lvl) => {
+                        const unlocked = lvl.id <= unlockedLevel;
+                        const active = currentLevelId === lvl.id;
+                        return (
+                          <button
+                            key={lvl.id}
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => selectLevel(lvl.id)}
+                            className={`flex items-center justify-between rounded-lg border px-2 py-1.5 text-left text-[11px] transition [@media(max-height:520px)]:py-1 [@media(max-height:520px)]:text-[10px] ${
+                              active
+                                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                                : unlocked
+                                  ? 'border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10'
+                                  : 'cursor-not-allowed border-white/5 bg-black/30 text-zinc-600'
+                            }`}
+                          >
+                            <span className="truncate font-bold">
+                              F{lvl.id}. {lvl.name}
+                            </span>
+                            {!unlocked && <Lock className="h-3 w-3 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-2 text-xs text-emerald-200 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:p-1.5">
+                      Recorde Infinito:{' '}
+                      <span className="font-black text-emerald-400">{endlessBestDistance}m</span>
+                    </div>
+                  )}
+
+                  <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-amber-500/20 bg-black/40 p-2 text-left text-[10px] text-zinc-300 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:p-1.5">
+                    <div><span className="font-bold text-amber-300">←/→ A/D:</span> Correr</div>
+                    <div><span className="font-bold text-amber-300">Espaço / W:</span> Pular</div>
+                    <div><span className="font-bold text-amber-300">W / S:</span> Escadas</div>
+                    <div><span className="font-bold text-amber-300">Toque / Pad:</span> OK</div>
+                  </div>
+
+                  {/* Seletor de Skins Desbloqueáveis + Conquistas */}
+                  <div className="mb-2.5 flex items-center justify-between gap-1.5 [@media(max-height:520px)]:mb-2">
+                    <div className="flex flex-1 gap-1">
+                      {EXPLORER_SKINS.map((sk) => {
+                        const unlocked = achievements.length >= sk.requiredAchievements;
+                        const active = selectedSkin === sk.id;
+                        return (
+                          <button
+                            key={sk.id}
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => setSelectedSkin(sk.id)}
+                            className={`flex flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
+                              active
+                                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                                : unlocked
+                                  ? 'border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10'
+                                  : 'cursor-not-allowed border-white/5 bg-black/30 text-zinc-600'
+                            }`}
+                            title={
+                              unlocked
+                                ? `Traje ${sk.name}`
+                                : `Desbloqueia com ${sk.requiredAchievements} conquistas`
+                            }
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-black/40"
+                              style={{ backgroundColor: sk.tint }}
+                            />
+                            <span className="truncate">{sk.name}</span>
+                            {!unlocked && <Lock className="h-2.5 w-2.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-500/25 bg-black/40 px-2 py-1 text-[10px] font-bold text-amber-300">
+                      <Award className="h-3 w-3" /> {achievements.length}/6
+                    </span>
+                  </div>
+
+                  {highScore > 2000 && (
+                    <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-emerald-400">
+                      Recorde: {highScore.toLocaleString('en-US')}
+                    </div>
+                  )}
+
+                  <button
+                    onClick={handleStart}
+                    className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+                  >
+                    Iniciar Expedição
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {status === 'paused' && (
+              <>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:h-9 [@media(max-height:520px)]:w-9">
+                  <Compass className="h-7 w-7 [@media(max-height:520px)]:h-5 [@media(max-height:520px)]:w-5" />
+                </div>
+                <h2 className="mb-2 text-2xl font-black text-amber-400 [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:text-xl">
+                  JOGO PAUSADO
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  {gameMode === 'endless'
+                    ? `Distância: ${vfxBus.playerDistance}m · Tesouros: ${collectedCount}`
+                    : `Fase ${level.id} (${level.name}) · Tesouros: ${collectedCount}/${level.requiredTreasures}`}
+                </p>
+                <div className="mt-5 flex gap-2.5 [@media(max-height:520px)]:mt-3.5">
+                  <button
+                    onClick={togglePause}
+                    className="flex-1 rounded-xl bg-amber-500 py-3 font-bold text-zinc-950 transition hover:bg-amber-400 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+                  >
+                    Continuar
+                  </button>
+                  <button
+                    onClick={handleStart}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-4 py-3 font-semibold text-white transition hover:bg-white/20 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+                  >
+                    <RotateCcw className="h-4 w-4" /> Reiniciar
+                  </button>
+                  <button
+                    onClick={() => useGameStore.setState({ status: 'menu' })}
+                    className="rounded-xl bg-white/10 px-3.5 py-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/20 [@media(max-height:520px)]:py-2"
+                  >
+                    Menu
+                  </button>
+                </div>
+              </>
+            )}
+
+            {(status === 'gameover' || status === 'victory') && (
+              <>
+                <h2
+                  className={`mb-1 text-3xl font-black [@media(max-height:520px)]:text-xl ${
+                    status === 'victory' ? 'text-emerald-400' : 'text-rose-500'
+                  }`}
+                >
+                  {status === 'victory'
+                    ? currentLevelId >= 4
+                      ? 'CAMPANHA CONCLUÍDA!'
+                      : `FASE ${level.id} CONCLUÍDA!`
+                    : 'FIM DE JOGO'}
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  {gameMode === 'endless'
+                    ? `Distância percorrida: ${currentDistance}m (Recorde: ${endlessBestDistance}m)`
+                    : `${level.name} · Tesouros resgatados: ${collectedCount} / ${treasures.length}`}
+                </p>
+
+                {status === 'victory' && lastRank && (
+                  <div className="mt-3 flex items-center justify-center gap-3 [@media(max-height:520px)]:mt-1.5">
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl font-black [@media(max-height:520px)]:h-9 [@media(max-height:520px)]:w-9 [@media(max-height:520px)]:text-lg ${RANK_STYLE[lastRank]}`}
+                    >
+                      {lastRank}
+                    </div>
+                    <div className="text-left text-xs text-zinc-300">
+                      <div className="font-bold uppercase tracking-wider text-amber-300">
+                        Rank da Fase
+                      </div>
+                      <div>Modo: {gameMode === 'storm' ? 'Tempestade Noturna' : 'Clássica'}</div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="my-4 grid grid-cols-2 gap-3 rounded-xl border border-amber-500/20 bg-white/5 p-3.5 [@media(max-height:520px)]:my-2 [@media(max-height:520px)]:p-2">
+                  <div>
+                    <div className="text-[11px] text-zinc-400 [@media(max-height:520px)]:text-[10px]">
+                      PONTUAÇÃO
+                    </div>
+                    <div className="text-xl font-black text-amber-400 [@media(max-height:520px)]:text-base">
+                      {score.toLocaleString('en-US')}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-zinc-400 [@media(max-height:520px)]:text-[10px]">
+                      RECORDE
+                    </div>
+                    <div className="text-xl font-black text-emerald-400 [@media(max-height:520px)]:text-base">
+                      {highScore.toLocaleString('en-US')}
+                    </div>
+                  </div>
+                </div>
+
+                {status === 'victory' && leaderboard.length > 0 && (
+                  <div className="mb-4 rounded-xl border border-white/10 bg-black/40 p-3 text-left [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:p-2">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                      <Trophy className="h-3.5 w-3.5" /> Top 5 Expedições
+                    </div>
+                    <div className="space-y-1 text-xs [@media(max-height:520px)]:max-h-20 [@media(max-height:520px)]:overflow-y-auto">
+                      {leaderboard.map((entry, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-zinc-300">
+                          <span className="flex items-center gap-2">
+                            <span className="font-bold text-zinc-500">#{idx + 1}</span>
+                            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                              {entry.rank}
+                            </span>
+                            <span className="text-[11px] text-zinc-400">
+                              F{entry.levelId ?? 1} · {entry.mode === 'storm' ? 'Temp.' : 'Cláss.'} ·{' '}
+                              {entry.date}
+                            </span>
+                          </span>
+                          <span className="font-bold text-emerald-300">
+                            {entry.score.toLocaleString('en-US')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2.5">
+                  {status === 'victory' && gameMode !== 'endless' && currentLevelId < 4 ? (
+                    <button
+                      onClick={handleNextLevel}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+                    >
+                      <span>Próxima Fase</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleStart}
+                      className="flex-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+                    >
+                      Jogar Novamente
+                    </button>
+                  )}
+                  <button
+                    onClick={() => useGameStore.setState({ status: 'menu' })}
+                    className="rounded-xl bg-white/10 px-4 py-3 text-xs font-bold uppercase text-zinc-200 transition hover:bg-white/20 [@media(max-height:520px)]:py-2"
+                  >
+                    Menu
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

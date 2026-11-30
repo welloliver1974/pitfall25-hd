@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pitfall 2.5D HD</string>
+    <string name="title_activity_main">Pitfall 2.5D HD</string>
+    <string name="package_name">com.pitfall25d.hd</string>
+    <string name="custom_url_scheme">com.pitfall25d.hd</string>
+</resources>

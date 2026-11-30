@@ -1,0 +1,342 @@
+# Polimento Final — Pitfall! 2.5D HD
+
+Registro completo das alterações, correções e melhorias aplicadas no projeto `pitfall-25d-hd` mantendo a arquitetura original (Zustand `gameStore.ts`, `soundEngine.ts`, `chromaKeyMaterial.ts` e visual 2.5D com arte pintada).
+
+---
+
+## 1. Alinhamento Físico vs. Arte Visual
+
+### Arquivos alterados
+- `src/components/game/levelData.ts`
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/Player.tsx`
+- `src/store/gameStore.ts`
+
+### Mudanças aplicadas
+- **Terreno e trilha de grama (`terrain-cave.png`):**
+  - Centralização dos chunks em `TERRAIN_CHUNKS = [8, 46, 80, 118]` com `TERRAIN_PLANE_Y = 0.45` e `TERRAIN_PLANE_SIZE = [28, 15.63]`.
+  - A trilha de grama/musgo da arte (`v ≈ 0.47`) passou a coincidir exatamente com `topY = 0.0` das plataformas de superfície (`s1..s4`).
+  - O piso inferior das cavernas (`v ≈ 0.21`) passou a coincidir com `topY = -4.1` (`c1..c4`), com paredes laterais (`cave-wall`) alinhadas às rochas pintadas.
+- **Sola da bota do explorador (`explorer-sheet.png`):**
+  - Offset vertical do sprite ajustado para `pos.y + 0.87` para compensar o padding inferior da sprite sheet 2x2, mantendo os pés apoiados diretamente na grama e no chão das cavernas (sem flutuar nem afundar).
+- **Escadas de corda (`LADDERS`):**
+  - Coordenadas horizontais alinhadas exatamente sobre a escada desenhada em cada chunk (`u ≈ 0.755` → `cx + 7.14`): `x = 15.14, 53.14, 87.14, 125.14`, com `yBottom = -4.1` e `yTop = 0.15`.
+- **Lago dos jacarés e vãos de água (`HAZARD_GAPS`, `CROCS`, `VINES`):**
+  - Espaçamento real entre os chunks para formar o lago dos jacarés (`x = 21..33`, jacarés em `23.5, 27.0, 30.5`) e os vãos de cipó (`x = 59..67` e `x = 93..105`).
+  - Adição de plano de água esmeralda ao fundo + camada animada de ondulação/espuma procedural na frente dos jacarés (`Z = +0.30`) para integrá-los naturalmente ao lago.
+- **Plataforma de pedra elevada (`s2-high`):**
+  - Altura ajustada (`y = 1.65, h = 0.45`, `topY = 1.875`) para ser confortavelmente alcançável pelo pulo do jogador, com malha visível texturizada de pedra com musgo.
+- **Correções de jogabilidade e progressão:**
+  - Corrigido o bug que causava morte ao pular dentro das cavernas: a queda letal agora verifica se o jogador caiu dentro de `HAZARD_GAPS` (`y < -0.82`) ou em queda profunda (`y < -6.5`).
+  - Adicionados checkpoints seguros por trecho (`SAFE_CHECKPOINTS = [2, 36, 70, 108]`) ao perder uma vida, mantendo o reset completo em `startGame()`.
+  - Os 8 tesouros em `INITIAL_TREASURES` foram reposicionados para ficarem 100% alcançáveis entre superfície, plataforma elevada e as 4 cavernas subterrâneas até a tela de Vitória.
+
+---
+
+## 2. Substituição e Upgrade Artístico dos Obstáculos
+
+### Arquivo alterado
+- `src/components/game/Obstacles.tsx`
+
+### Mudanças aplicadas
+- **Troncos rolantes (`ROLLING_LOGS`):**
+  - Textura procedural (`CanvasTexture`) de casca de árvore com fissuras e musgo na lateral do cilindro.
+  - Textura procedural de anéis concêntricos de madeira nas duas tampas laterais.
+  - Rotação sincronizada com a velocidade linear de rolagem (`dt * (log.speed / 0.42)`).
+- **Poços de piche (`TAR_PITS`):**
+  - Superfície viscosa escura com textura oleosa procedural e 5 bolhas animadas emergindo, inflando e estourando continuamente no `useFrame`.
+- **Escorpiões subterrâneos (`SCORPIONS`):**
+  - Modelo articulado com carapaça segmentada, pinças frontais, pernas e cauda arqueada com ferrão brilhante pulsante.
+  - Inversão automática da orientação (`scale.x`) conforme a direção da patrulha.
+- **Morcegos (`BATS`):**
+  - Corpo detalhado com orelhas, olhos amarelos brilhantes e asas esquerda/direita articuladas batendo continuamente no `useFrame`.
+- **Jacarés (`CROCS`):**
+  - Leve oscilação vertical simulando flutuação na água e emissão de respingos ao abrir a boca.
+
+---
+
+## 3. Camada de Primeiro Plano (Foreground 2.5D) e Game Juice
+
+### Arquivos criados/alterados
+- `src/components/game/LevelWorld.tsx`
+- `src/utils/vfxBus.ts` *(novo)*
+- `src/components/game/GameEffects.tsx` *(novo)*
+- `src/components/game/Player.tsx`
+- `src/components/game/Obstacles.tsx`
+- `src/app/page.tsx`
+
+### Mudanças aplicadas
+- **Foreground 2.5D (`Z = +3.5`):**
+  - Silhuetas escuras procedurais (`CanvasTexture` com transparência) de samambaias tropicais e galhos pendentes passando à frente da câmera com balanço suave de vento.
+- **Barramento de VFX (`vfxBus.ts`) e renderizador 60fps (`GameEffects.tsx`):**
+  - **Poeira:** `InstancedMesh` em pool para puffs de poeira ao correr e burst ao aterrissar ou saltar.
+  - **Respingos d'água:** `InstancedMesh` em pool com gravidade para gotas ao redor dos jacarés (quando abrem a boca ou quando o jogador pisa/cai na água).
+  - **Feedback visual flutuante:** sprites 3D com texto contornado (`+2000`, `+3000`, `+4000`, `+5000`, `-150`, `-250`, `-500`) subindo com fade-out suave no ponto da coleta de tesouro ou dano.
+
+---
+
+## 4. Limpeza e Validação
+
+- Removido o arquivo residual `src/components/game/gemini-code-1795994160183.ts` (cópia antiga contendo JSX em arquivo `.ts`).
+- `npm run build`: compilação de produção e checagem de tipos TypeScript aprovadas sem erros.
+- `next dev`: servidor validado respondendo `HTTP 200` normalmente.
+
+---
+
+## 5. Fase 1 do Remaster — Sprites HD Pintados, Corrida Real e Sombras de Contato
+
+### Arquivos criados/alterados
+- `public/assets/obstacles-sheet.png` *(novo)*
+- `public/assets/treasures-sheet.png` *(novo)*
+- `public/assets/explorer-run-sheet.png` *(novo)*
+- `src/utils/shadowTexture.ts` *(novo)*
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/Player.tsx`
+- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 1)*
+
+### Mudanças aplicadas
+- **Unificação da direção de arte (eliminação das primitivas 3D):**
+  - Gerada `obstacles-sheet.png` (grid `2×2` pintado à mão) com tronco rolante com musgo/anéis, escorpião com ferrão rubro brilhante e morcego em 2 quadros de animação de asas (abertas/fechadas).
+  - Gerada `treasures-sheet.png` (grid `2×2` pintado à mão) com os 4 tesouros clássicos do *Pitfall!* do Atari: Saco de Dinheiro (`$`), Barras de Prata, Barras de Ouro e Anel de Diamante.
+  - `Obstacles.tsx` migrado para sprites recortados via `createChromaSpriteMaterial`, com animação de asas dos morcegos, flip horizontal de escorpiões/morcegos e balanço orgânico nos troncos rolantes.
+- **Ciclo real de corrida do explorador (`explorer-run-sheet.png`):**
+  - Gerada sprite sheet de corrida em 4 quadros no mesmo estilo exato de `explorer-sheet.png` e normalizada via script para mesma altura e linha exata das botas (eliminando variação de escala entre quadros).
+  - `Player.tsx` atualizado para alternar os 4 quadros de corrida proporcionalmente a `Math.abs(vel.x)`, pose firme com respiração sutil quando parado (idle), passadas alternadas na escada e rotação acompanhando o ângulo do cipó.
+- **Sombras de contato no chão (`shadowTexture.ts`):**
+  - Sombra elíptica suave projetada dinamicamente no piso abaixo do explorador (encolhe e suaviza conforme a altura do salto) e sob os troncos e escorpiões.
+- **Correção do controle e movimentação nas escadas (`Player.tsx`):**
+  - Corrigido o bug que impedia o jogador de se mover lateralmente ou sair da escada ao descer para a caverna (`onLadder` centralizava com `lerp` sem somar `vel.x` em `pos.x`).
+  - Implementada saída automática na base (`y <= yBottom + 0.12`) e no topo (`y >= yTop - 0.22`) ao pressionar Esquerda/Direita, pulo lateral com `Espaço`, deslocamento lateral livre quando não estiver subindo/descendo e prevenção de re-agarramento acidental ao agachar no chão da caverna ou pular no topo.
+- **Validação:** `npx tsc --noEmit` executado sem erros e mudanças ativas no servidor dev (`http://localhost:3002`).
+
+---
+
+## 6. Fase 2 do Remaster — Mapa Modular de 14 Telas e Subterrâneo Contínuo
+
+### Arquivos criados/alterados
+- `public/assets/tiles-surface.png` *(novo — trilha de selva plana e seamless)*
+- `public/assets/tiles-cave.png` *(novo — túnel subterrâneo contínuo com estalactites, tochas e cogumelos)*
+- `public/assets/obstacles-extra-sheet.png` *(novo — escada de corda, pilar de tijolos antigos, cobra e fogueira)*
+- `src/components/game/levelData.ts`
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/Player.tsx`
+- `src/store/gameStore.ts`
+- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 2)*
+
+### Mudanças aplicadas
+- **Superfície modular e contínua (`14 telas`, `x = 0..308`):**
+  - Substituída a repetição fixa de `terrain-cave.png` por segmentos modulares de `tiles-surface.png` com `RepeatWrapping`, deixando a trilha de grama contínua e abrindo apenas os vãos reais de lagos, abismos e alçapões.
+- **Subterrâneo contínuo com atalhos estratégicos:**
+  - Criados 3 grandes corredores subterrâneos (`CAVE_SEGMENTS`) ligados por 6 escadas de corda e bloqueados por paredes de tijolo antigo (`cave-wall`) no estilo clássico do *Pitfall!* do Atari.
+  - Cair pelo alçapão de uma escada leva diretamente ao piso da caverna (`Y = -4.1`) sem dano.
+- **Novos obstáculos clássicos e 10 tesouros:**
+  - Adicionadas cobras e fogueiras estáticas (`STATIC_TRAPS`) em arte pintada HD (`obstacles-extra-sheet.png`) com colisão (`-200` pts) e luz dinâmica nas fogueiras.
+  - Ampliados os lagos de jacarés (3 lagos, 9 jacarés), troncos múltiplos, poços de piche, cipós e 10 tesouros distribuídos entre superfície, plataformas elevadas e túneis subterrâneos.
+- **Validação:** `npx tsc --noEmit` e `npm run build` concluídos com sucesso (zero erros).
+
+---
+
+## 7. Fase 3 do Remaster — Escadas Ajustadas, Corrida 8 Frames, Novas Poses e Game Feel
+
+### Arquivos criados/alterados
+- `public/assets/explorer-run-sheet.png` *(atualizado — grid `4×2` com 8 quadros biomecânicos normalizados)*
+- `public/assets/explorer-action-sheet.png` *(novo — grid `2×2` com escalada de costas 2x, queda e dano)*
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/Player.tsx`
+- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 3)*
+
+### Mudanças aplicadas
+- **Escadas alinhadas ao alçapão (`LevelWorld.tsx`):**
+  - Reposicionadas exatamente de `Y = -4.10` até `Y = -0.02` (`height = 4.08`, `width = 1.52`, `Z = -0.08`) com sombra sutil na abertura da grama, eliminando o vazamento acima da superfície.
+- **Corrida fluida em 8 quadros e ações dedicadas (`Player.tsx`):**
+  - Ciclo de corrida expandido de 4 para **8 quadros normalizados** (`Contact → Down → Passing → Push-off`), mantendo escala e linha das botas consistentes.
+  - Integradas animações dedicadas de **escalada de costas** (2 quadros simétricos alternando mãos/pés), **queda (`fall`)** separada da subida do pulo e **dano (`hurt`)** com knockback leve.
+- **Game Feel, Cipós, Hitboxes e Câmera (`Player.tsx`, `Obstacles.tsx`):**
+  - Corner correction suave ao sair pelo topo da escada.
+  - Janela de agarre dos cipós ampliada (`1.15 → 1.38`), lançamento previsível e brilho pulsante sutil na ponta de agarre.
+  - Hitboxes ~15% mais justas em troncos, cobras, fogueiras, escorpiões e morcegos.
+  - Câmera cinematográfica com transição contínua (`caveBlend`) entre superfície e caverna e limites horizontais respeitando início/fim do mapa.
+- **Validação:** `npx tsc --noEmit` e `npm run build` concluídos com sucesso (zero erros).
+
+---
+
+## 8. Fase 4 do Remaster — Parallax em 4 Camadas, Iluminação Dinâmica e VFX de Selva
+
+### Arquivos criados/alterados
+- `public/assets/jungle-midground.png` *(novo — árvores tropicais e cipós intermediários para parallax)*
+- `src/components/game/LevelWorld.tsx`
+- `src/utils/vfxBus.ts`
+- `src/components/game/GameEffects.tsx`
+- `src/components/game/Player.tsx`
+- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 4)*
+
+### Mudanças aplicadas
+- **4 camadas de profundidade 2.5D (`LevelWorld.tsx`):**
+  - Fundo distante `jungle-bg.jpg` movido para `Z = -12.0` (parallax `0.78`).
+  - Adicionada camada intermediária `jungle-midground.png` em `Z = -5.0` (parallax `0.45`, planos alternando espelhamento horizontal).
+  - Mantidos o plano principal em `Z = 0` e as folhagens em primeiro plano em `Z = +3.5`.
+- **Transição climática Superfície ↔ Caverna e flicker de tochas (`LevelWorld.tsx`):**
+  - Interpolação suave em `useFrame` baseada em `caveFactor`: luz ambiente (`#b8e0c6 → #3c587a`), intensidade direcional (`1.8 → 0.32`), densidade/cor de `fogExp2` e cor de fundo ao descer para o subterrâneo.
+  - Tochas das cavernas com flicker orgânico de chama em tempo real.
+- **Faíscas de tesouro e folhas caindo (`vfxBus.ts`, `GameEffects.tsx`, `Player.tsx`):**
+  - Pool `InstancedMesh` de faíscas octaédricas brilhantes disparadas na cor do tesouro coletado.
+  - Pool `InstancedMesh` de 36 folhas tropicais caindo com balanço pendular na superfície da selva.
+- **Validação:** `npx tsc --noEmit` e `npm run build` concluídos com sucesso (zero erros).
+
+---
+
+## 9. Fases 5 e 6 do Remaster — Áudio Ambiente, HUD com Minimapa e QA Final
+
+### Arquivos alterados
+- `src/utils/soundEngine.ts`
+- `src/utils/vfxBus.ts`
+- `src/components/game/Player.tsx`
+- `src/store/gameStore.ts`
+- `src/components/game/HUD.tsx`
+- `PLAN_REMASTER_PITFALL_25D.md` *(todas as 6 fases marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Áudio ambiente contínuo e novos SFX (`soundEngine.ts`, `Player.tsx`):**
+  - Canais contínuos procedurais com crossfade automático entre brisa da selva e ressonância/gotejamento da caverna, respeitando o botão de mute e estados de pausa/menu.
+  - Novos efeitos sonoros: `playFootstep` (grama vs. pedra), `playLadderStep`, `playSplash`, `playVictory` e `playGameOver`.
+- **HUD Remasterizado (`HUD.tsx`, `gameStore.ts`, `vfxBus.ts`):**
+  - Painéis de expedição com contagem e ícones SVG dos 4 tipos de tesouro (`money`, `silver`, `gold`, `diamond`).
+  - Minimapa linear ao vivo das 14 telas indicando superfície/caverna, marcadores dos 10 tesouros e posição em tempo real do explorador via `requestAnimationFrame`.
+  - Carregamento seguro do recorde salvo no `localStorage` (`loadHighScore` no cliente) e tela inicial com guia de controles.
+- **Validação Final:** `npx tsc --noEmit`, `npm run build` e servidor dev em `http://localhost:3005` validados (`HTTP 200`, zero erros).
+
+---
+
+## 10. Fase 7 (Expansão V2) — Unificação Visual 100% Pintada & Limpeza Técnica
+
+### Arquivos criados/alterados/removidos
+- `public/assets/props-v2-sheet.png` *(novo — grid `2×2` pintado HD: borda de barranco, cipó com folhas, poça orgânica de piche, plataforma de ruína maia)*
+- `public/assets/terrain-cave.png` *(removido — asset legado não utilizado desde a Fase 2)*
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/Obstacles.tsx`
+- `PLAN_V2_EXPANSAO_PITFALL_25D.md` *(Fase 7 marcada como concluída)*
+
+### Mudanças aplicadas
+- **Bordas orgânicas nos lagos e abismos (`LevelWorld.tsx`):**
+  - Adicionados sprites de barranco com terra, pedras e raízes penduradas nas margens esquerda/direita de cada vão de `HAZARD_GAPS`, eliminando os cortes retos da trilha de superfície.
+- **Substituição dos últimos elementos geométricos 3D (`LevelWorld.tsx`, `Obstacles.tsx`):**
+  - Cipós substituídos por sprite pintado HD de cipó trançado com folhas e brilho sutil na ponta de agarre.
+  - Poços de piche substituídos por poça orgânica pintada HD mantendo a animação de contração/expansão e as 5 bolhas.
+  - Plataformas elevadas substituídas por ruína maia pintada HD com glifos e musgo no topo.
+- **Gerenciamento de memória & Validação:**
+  - Adicionado cleanup `dispose()` para texturas procedurais e materiais em `LevelWorld.tsx` e `Obstacles.tsx`.
+  - Validado com `npx tsc --noEmit`, `npm run build` e servidor ativo em `http://localhost:3005` (`HTTP 200`).
+
+---
+
+## 11. Fases 8, 9 e 10 (Expansão V2) — Checkpoints, Gamepad, Cura, Trilha Tribal, Ranking & Tempestade
+
+### Arquivos alterados
+- `src/utils/vfxBus.ts`
+- `src/store/gameStore.ts`
+- `src/utils/soundEngine.ts`
+- `src/components/game/MobileControls.tsx`
+- `src/components/game/Player.tsx`
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/GameEffects.tsx`
+- `src/components/game/HUD.tsx`
+- `PLAN_V2_EXPANSAO_PITFALL_25D.md` *(todas as Fases 7–10 marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Escada & Alçapão (`LevelWorld.tsx`):** teto do túnel `tiles-cave.png` ajustado para `Y = -0.545` e escada encaixada de `Y = -4.10` até `-0.46` (`Z = -0.22`), eliminando o bloco preto acima do caminho.
+- **Fase 8 — Checkpoints Visíveis, Touch Blindado & Gamepad:**
+  - Totens maias em cada `SAFE_CHECKPOINTS.slice(1)` acendendo com chama, faíscas, `playCheckpoint()` e popup `"CHECKPOINT!"`.
+  - `MobileControls.tsx` blindado com Pointer Events (`setPointerCapture`, `onPointerCancel`, `onLostPointerCapture`, `touch-none`).
+  - Suporte nativo a Gamepad (analógico, D-pad, `A` pulo, `B` agachar/descer, `Start` pausa) em `Player.tsx`.
+- **Fase 9 — Itens de Cura, Aviso de Tronco & Trilha Tribal:**
+  - 3 itens de cura nas cavernas (`INITIAL_HEAL_ITEMS`) recuperando `+1 ♥` (ou `+500` pts se vida cheia).
+  - Aviso visual discreto (`Tronco!`) na borda direita via `requestAnimationFrame`.
+  - Trilha rítmica tribal procedural (tambores, congas, marimba) acelerando perto do fim, com botão independente de Música no HUD.
+- **Fase 10 — Rank, Top 5 Local & Modo Tempestade Noturna:**
+  - Cálculo de Rank (`S / A / B / C`) na Vitória + ranking Top 5 persistido no `localStorage`.
+  - Seletor **Clássica vs. Tempestade Noturna** no Menu: chuva inclinada em `InstancedMesh`, relâmpagos com som de trovão, +20% velocidade nos perigos e +25% pontuação.
+- **Validação Final:** `npx tsc --noEmit`, `npm run build` e servidor dev em `http://localhost:3005` validados (`HTTP 200`, zero erros).
+
+---
+
+## 12. Export Estático e Empacotamento Offline (Windows `.exe` e Android `.apk`)
+
+### Arquivos criados/alterados
+- `next.config.mjs` *(atualizado com `output: 'export'` e `images: { unoptimized: true }`)*
+- `package.json` / `package-lock.json` *(adicionados `@tauri-apps/cli`, `@capacitor/core@8.4.3`, `@capacitor/cli@8.4.3` e `@capacitor/android@8.4.3`)*
+- `src-tauri/` *(projeto Tauri v2 configurado com `com.pitfall25d.hd`, janela `1280×720`, apontando para `../out`)*
+- `capacitor.config.json` *(configuração do app Capacitor apontando para `webDir: "out"` e fundo `#06100a`)*
+- `android/` *(projeto nativo Android Gradle gerado com `android:screenOrientation="sensorLandscape"` em `AndroidManifest.xml`)*
+- `out/` *(build estático pronto para deploy na VPS ou empacotamento offline)*
+- `dist-builds/Pitfall-25D-HD.exe` *(executável portátil Windows via Tauri v2 — **23,11 MB**)*
+- `dist-builds/Pitfall-25D-HD.apk` *(APK offline Android via Capacitor 8 + Gradle — **18,74 MB**)*
+- `DEPLOY_E_TESTE_MOBILE.md` *(novo — guia de teste Wi-Fi, Cloudflare Tunnel, deploy estático/PM2 na VPS e regeneração dos builds)*
+
+### Mudanças aplicadas
+- **Export estático do Next.js (`next.config.mjs`, `out/`):**
+  - Configurado `output: 'export'` com `images: { unoptimized: true }` e gerado o pacote estático completo em `out/` (HTML, JS e `out/assets/`).
+- **Build Windows portátil (`src-tauri/`, `dist-builds/Pitfall-25D-HD.exe`):**
+  - Inicializado Tauri v2 (`npx tauri init --ci`), ajustado `src-tauri/tauri.conf.json` e compilado em release com `npx tauri build --no-bundle`, gerando um `.exe` único com os assets embutidos (`24.228.864` bytes).
+- **Build Android offline (`capacitor.config.json`, `android/`, `dist-builds/Pitfall-25D-HD.apk`):**
+  - Configurado Capacitor `8.4.3`, sincronizados os assets em `android/`, travada a orientação horizontal (`sensorLandscape`) no `AndroidManifest.xml` e compilado `assembleDebug` com Gradle + JBR 21 (`19.646.080` bytes).
+
+---
+
+## 13. Expansão V3 (Fases 11–14) — Campanha em 4 Biomas, Portal + Ídolo, Armadilhas & Modo Infinito
+
+### Arquivos alterados
+- `src/components/game/levelData.ts`
+- `src/store/gameStore.ts`
+- `src/utils/vfxBus.ts`
+- `src/utils/soundEngine.ts`
+- `src/components/game/LevelWorld.tsx`
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/GameEffects.tsx`
+- `src/components/game/Player.tsx`
+- `src/components/game/HUD.tsx`
+- `PLAN_V3_CAMPANHA_PITFALL_25D.md` *(todas as Fases 11–14 marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Fase 11 — Campanha em 4 Biomas (`86 telas` no total):**
+  - `levelData.ts` refatorado em `CAMPAIGN_LEVELS` (`getLevelData`) com paletas, neblina, água e dificuldade crescentes: **Selva Esmeralda (14 telas)**, **Pântano Sombrio (20 telas)**, **Ruínas do Templo (24 telas)** e **Noite da Tempestade (28 telas)**.
+  - Progressão de desbloqueio persistida em `pitfall_campaign_v3` + seletor de fases e botão **"Próxima Fase →"** no HUD.
+- **Fase 12 — Exploração Obrigatória (Ídolo + Portal Maia):**
+  - Adicionado **Ídolo Maia** escondido no subterrâneo de cada fase + meta mínima de tesouros (`6`, `9`, `11`, `13`) para desbloquear o **Portal Maia** ao final.
+  - Indicadores de Ídolo e Portal integrados ao HUD superior e ao minimapa, com áudios `playIdolPickup()` e `playPortalOpen()`.
+- **Fase 13 — Novas Mecânicas & Fuga Final:**
+  - **Cipós em cadeia:** abismos largos com 2 ou 3 cipós sequenciais (`lastVineId` permite agarrar o próximo cipó no ar).
+  - **Plataformas de pedra quebradiças:** vibram por `0,72s`, desabam com `playCrumble()` e reaparecem após `3,2s` evitando softlock.
+  - **Estalactites rítmicas:** armadilhas nas cavernas com tremor de aviso prévio antes da queda.
+  - **Fuga da Pedra Gigante:** perseguição nas retas finais das Fases 3 e 4 com poeira, tremor de câmera e `playBoulderRumble()`.
+- **Fase 14 — Modo Infinito (*Endless Run*), Combos & Responsividade Mobile:**
+  - Novo modo **Infinito** (`ENDLESS_LEVEL` em loop contínuo de 60 telas, recorde salvo em `pitfall_endless_best_v3`) + multiplicador de combo (`x1.5` / `x2.0`) na janela de 12s.
+  - Correções prévias de responsividade em landscape curto (`viewportFit: 'cover'`, `100dvh`, `[@media(max-height:520px)]`, `[@media(pointer:coarse)]:flex` e modo imersivo em `MainActivity.java`) mantidas e testadas em conjunto.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 14. Expansão V4 (Fases 15–18) — Ícone Oficial, Splash, Power-ups, Chefes, Conquistas & Skins
+
+### Arquivos criados/alterados
+- `public/assets/app-icon.png` / `public/assets/splash-master.png` *(novos — arte oficial 1024×1024 e splash 1920×1080)*
+- `src/app/favicon.ico` / `src-tauri/icons/*` *(ícones Windows/Web atualizados via `npx tauri icon`)*
+- `android/app/src/main/res/mipmap-*/` e `drawable-*/splash.png` *(ícones adaptativos, redondos, foreground e splash screen do Android substituindo o padrão do Capacitor)*
+- `src/utils/chromaKeyMaterial.ts` *(uniform `uTint` para skins do explorador)*
+- `src/components/game/levelData.ts`
+- `src/store/gameStore.ts`
+- `src/utils/vfxBus.ts`
+- `src/utils/soundEngine.ts`
+- `src/components/game/Obstacles.tsx`
+- `src/components/game/Player.tsx`
+- `src/components/game/HUD.tsx`
+- `PLAN_V4_BOSSES_ICONE_PITFALL_25D.md` *(novo — Fases 15–18 marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Fase 15 — Ícone Oficial & Splash:** substituído o ícone padrão em `Pitfall-25D-HD.apk` e `Pitfall-25D-HD.exe` por arte exclusiva do explorador com diamante e banner dourado `PITFALL!`, além de splash screen temática.
+- **Fase 16 — 4 Power-ups:** Escudo Protetor (absorve 1 golpe mantendo combo), Velocidade (`+34%`), Ímã de Tesouros (`4.6u` de raio) e Pulo Duplo aéreo.
+- **Fase 17 — Chefes de Fase:** adicionados **Jacaré-Rei** (Fase 2), **Serpente Guardiã** (Fase 3) e **Totem da Tempestade** (Fase 4) com barra de vida no HUD e dano ao pular sobre o topo.
+- **Fase 18 — Conquistas & Skins:** 6 conquistas salvas em `pitfall_v4_meta` com toast no HUD e 3 skins desbloqueáveis (**Clássico**, **Noturno**, **Dourado**).
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` recompilados.

@@ -1,0 +1,8 @@
+{
+  "appId": "com.pitfall25d.hd",
+  "appName": "Pitfall 2.5D HD",
+  "webDir": "out",
+  "android": {
+    "backgroundColor": "#06100a"
+  }
+}

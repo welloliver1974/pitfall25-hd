@@ -1,0 +1,1031 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useTexture } from '@react-three/drei';
+import * as THREE from 'three';
+import { EXPLORER_SKINS, useGameStore } from '@/store/gameStore';
+import { soundEngine } from '@/utils/soundEngine';
+import { createChromaSpriteMaterial } from '@/utils/chromaKeyMaterial';
+import { getContactShadowTexture } from '@/utils/shadowTexture';
+import { vfxBus } from '@/utils/vfxBus';
+import { getLevelData, WORLD_MIN_X } from './levelData';
+
+const RUN_CYCLE_OFFSETS: [number, number][] = [
+  [0.0, 0.5],
+  [0.25, 0.5],
+  [0.5, 0.5],
+  [0.75, 0.5],
+  [0.0, 0.0],
+  [0.25, 0.0],
+  [0.5, 0.0],
+  [0.75, 0.0],
+];
+
+export const Player: React.FC = () => {
+  const { camera, size } = useThree();
+  const spriteMeshRef = useRef<THREE.Mesh>(null);
+  const shadowMeshRef = useRef<THREE.Mesh>(null);
+  const shadowMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const shieldRingRef = useRef<THREE.Mesh>(null);
+
+  const currentLevelId = useGameStore((s) => s.currentLevelId);
+  const gameMode = useGameStore((s) => s.gameMode);
+  const selectedSkin = useGameStore((s) => s.selectedSkin);
+  const resetSignal = useGameStore((s) => s.resetSignal);
+  const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
+
+  const [explorerTex, explorerRunTex, explorerExtraActionTex] = useTexture([
+    '/assets/explorer-sheet.png',
+    '/assets/explorer-run-sheet.png',
+    '/assets/explorer-action-sheet.png',
+  ]);
+  const shadowTex = useMemo(() => getContactShadowTexture(), []);
+
+  const actionMaterial = useMemo(
+    () =>
+      createChromaSpriteMaterial(explorerTex, {
+        repeat: [0.5, 0.5],
+        offset: [0.5, 0.5],
+      }),
+    [explorerTex]
+  );
+
+  const runMaterial = useMemo(
+    () =>
+      createChromaSpriteMaterial(explorerRunTex, {
+        repeat: [0.25, 0.5],
+        offset: [0.5, 0.5],
+      }),
+    [explorerRunTex]
+  );
+
+  const extraActionMaterial = useMemo(
+    () =>
+      createChromaSpriteMaterial(explorerExtraActionTex, {
+        repeat: [0.5, 0.5],
+        offset: [0.0, 0.5],
+      }),
+    [explorerExtraActionTex]
+  );
+
+  const pos = useRef(new THREE.Vector3(2, 0.2, 0.3));
+  const vel = useRef(new THREE.Vector3(0, 0, 0));
+  const facing = useRef<number>(1);
+  const grounded = useRef<boolean>(false);
+  const wasGrounded = useRef<boolean>(false);
+  const coyoteTimer = useRef<number>(0);
+  const jumpBufferTimer = useRef<number>(0);
+  const isCrouching = useRef<boolean>(false);
+  const onLadder = useRef<boolean>(false);
+  const attachedVineId = useRef<string | null>(null);
+  const lastVineId = useRef<string | null>(null);
+  const sameVineCooldown = useRef<number>(0);
+  const otherVineCooldown = useRef<number>(0);
+  const hurtTimer = useRef<number>(0);
+  const dustTimer = useRef<number>(0);
+  const stepSoundTimer = useRef<number>(0);
+  const ladderSoundTimer = useRef<number>(0);
+  const portalNoticeCooldown = useRef<number>(0);
+  const boulderSoundTimer = useRef<number>(0);
+  const boulderFinished = useRef<boolean>(false);
+  const airJumpsLeft = useRef<number>(0);
+  const bossState = useRef<{ x: number; dir: number }>({ x: 0, dir: -1 });
+  const bossHitCooldown = useRef<number>(0);
+  const secondTimer = useRef<number>(0);
+  const prevGamepadJump = useRef<boolean>(false);
+  const prevGamepadStart = useRef<boolean>(false);
+  const runPhase = useRef<number>(0);
+  const climbPhase = useRef<number>(0);
+  const checkpointX = useRef<number>(level.safeCheckpoints[0] ?? 2);
+  const lastLevelIdRef = useRef<number>(level.id);
+  const endlessLapOffset = useRef<number>(0);
+  const maxEndlessDistance = useRef<number>(0);
+
+  const keys = useRef<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      keys.current[e.code] = true;
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+        jumpBufferTimer.current = 0.14;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        useGameStore.getState().togglePause();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keys.current[e.code] = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const skin = EXPLORER_SKINS.find((s) => s.id === selectedSkin);
+    const tintColor = skin?.tint ?? '#ffffff';
+    actionMaterial.uniforms.uTint.value.set(tintColor);
+    runMaterial.uniforms.uTint.value.set(tintColor);
+    extraActionMaterial.uniforms.uTint.value.set(tintColor);
+  }, [selectedSkin, actionMaterial, runMaterial, extraActionMaterial]);
+
+  useEffect(() => {
+    const state = useGameStore.getState();
+    const levelChanged = lastLevelIdRef.current !== level.id;
+    lastLevelIdRef.current = level.id;
+
+    const isFreshStart =
+      levelChanged ||
+      (state.lives === 3 &&
+        state.health === 3 &&
+        !state.hasIdol &&
+        state.treasures.every((t) => !t.collected));
+
+    if (isFreshStart) {
+      checkpointX.current = level.safeCheckpoints[0] ?? 2;
+      endlessLapOffset.current = 0;
+      maxEndlessDistance.current = 0;
+      vfxBus.clear();
+    } else {
+      vfxBus.boulderActive = false;
+      vfxBus.crumblingStates.clear();
+    }
+
+    boulderFinished.current = false;
+    airJumpsLeft.current = 0;
+    bossHitCooldown.current = 0;
+    if (level.boss) {
+      bossState.current = { x: level.boss.arenaMaxX - 5, dir: -1 };
+      vfxBus.bossX = bossState.current.x;
+      vfxBus.bossY = level.boss.y + 0.55;
+      vfxBus.bossFacing = -1;
+      vfxBus.bossHitFlash = 0;
+    }
+    pos.current.set(checkpointX.current, 0.25, 0.3);
+    vel.current.set(0, 0, 0);
+    attachedVineId.current = null;
+    lastVineId.current = null;
+    onLadder.current = false;
+    grounded.current = false;
+    wasGrounded.current = false;
+    hurtTimer.current = 0;
+    facing.current = 1;
+  }, [resetSignal, level]);
+
+  useFrame((state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const store = useGameStore.getState();
+    const t = state.clock.elapsedTime;
+
+    store.decayTimers(dt);
+
+    // Leitura de Gamepad (funciona também para despausar via Start)
+    const pads =
+      typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = Array.from(pads || []).find((p) => p && p.connected) ?? null;
+    const padStart = Boolean(pad?.buttons[9]?.pressed);
+    if (
+      padStart &&
+      !prevGamepadStart.current &&
+      (store.status === 'playing' || store.status === 'paused')
+    ) {
+      store.togglePause();
+    }
+    prevGamepadStart.current = padStart;
+
+    if (store.status !== 'playing') {
+      soundEngine.updateAmbience(false, 0, dt);
+      soundEngine.updateMusic(false, false, dt);
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, pos.current.x + 4, dt * 2);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, pos.current.y + 1.6, dt * 2);
+      camera.position.z = size.height < 520 ? 13.8 : 12.8;
+      camera.lookAt(camera.position.x, camera.position.y - 0.5, 0);
+      return;
+    }
+
+    // Atualiza estado de plataformas quebradiças
+    for (const p of level.platforms) {
+      if (!p.crumbling) continue;
+      const st = vfxBus.crumblingStates.get(p.id);
+      if (!st) continue;
+      st.timer += dt;
+      if (st.state === 'shaking' && st.timer >= 0.72) {
+        st.state = 'fallen';
+        st.timer = 0;
+        soundEngine.playCrumble();
+        vfxBus.emitDust(p.x, p.y + 0.1, 8, true);
+      } else if (st.state === 'fallen' && st.timer >= 3.2) {
+        vfxBus.crumblingStates.delete(p.id);
+      }
+    }
+
+    secondTimer.current += dt;
+    if (secondTimer.current >= 1.0) {
+      const whole = Math.floor(secondTimer.current);
+      secondTimer.current -= whole;
+      store.tickTimer(whole);
+      if (store.gameMode === 'endless') {
+        store.updateDistance(maxEndlessDistance.current);
+      }
+    }
+
+    soundEngine.updateAmbience(true, THREE.MathUtils.clamp((-pos.current.y - 0.6) / 2.2, 0, 1), dt);
+    const remainingTreasures = store.treasures.filter((tr) => !tr.collected).length;
+    soundEngine.updateMusic(
+      true,
+      vfxBus.boulderActive || remainingTreasures <= 2 || store.timeRemaining < 120,
+      dt
+    );
+
+    const padAxisX = pad && Math.abs(pad.axes[0] ?? 0) > 0.22 ? pad.axes[0] : 0;
+    const padLeft = padAxisX < -0.22 || Boolean(pad?.buttons[14]?.pressed);
+    const padRight = padAxisX > 0.22 || Boolean(pad?.buttons[15]?.pressed);
+    const padUp = (pad?.axes[1] ?? 0) < -0.4 || Boolean(pad?.buttons[12]?.pressed);
+    const padDown =
+      (pad?.axes[1] ?? 0) > 0.4 ||
+      Boolean(pad?.buttons[13]?.pressed) ||
+      Boolean(pad?.buttons[1]?.pressed);
+    const padJump = Boolean(pad?.buttons[0]?.pressed);
+
+    if (padJump && !prevGamepadJump.current) {
+      jumpBufferTimer.current = 0.14;
+    }
+    prevGamepadJump.current = padJump;
+
+    const mobile = store.mobileInput;
+    const moveLeft = keys.current['ArrowLeft'] || keys.current['KeyA'] || mobile.left || padLeft;
+    const moveRight =
+      keys.current['ArrowRight'] || keys.current['KeyD'] || mobile.right || padRight;
+    const moveUp = keys.current['ArrowUp'] || keys.current['KeyW'] || mobile.up || padUp;
+    const moveDown = keys.current['ArrowDown'] || keys.current['KeyS'] || mobile.down || padDown;
+    const jumpPressed =
+      keys.current['Space'] ||
+      keys.current['ArrowUp'] ||
+      keys.current['KeyW'] ||
+      mobile.jump ||
+      padJump;
+
+    if (mobile.jump) jumpBufferTimer.current = 0.12;
+
+    const inputX = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+    if (inputX !== 0 && hurtTimer.current <= 0) facing.current = inputX;
+
+    if (sameVineCooldown.current > 0) sameVineCooldown.current -= dt;
+    if (otherVineCooldown.current > 0) otherVineCooldown.current -= dt;
+    if (hurtTimer.current > 0) hurtTimer.current -= dt;
+    if (coyoteTimer.current > 0) coyoteTimer.current -= dt;
+    if (jumpBufferTimer.current > 0) jumpBufferTimer.current -= dt;
+    if (dustTimer.current > 0) dustTimer.current -= dt;
+    if (stepSoundTimer.current > 0) stepSoundTimer.current -= dt;
+    if (ladderSoundTimer.current > 0) ladderSoundTimer.current -= dt;
+    if (portalNoticeCooldown.current > 0) portalNoticeCooldown.current -= dt;
+    if (boulderSoundTimer.current > 0) boulderSoundTimer.current -= dt;
+    if (bossHitCooldown.current > 0) bossHitCooldown.current -= dt;
+
+    let landedOnCroc = false;
+
+    // 1. MODO CIPÓ (com suporte a cipós em cadeia)
+    if (attachedVineId.current) {
+      const vine = level.vines.find((v) => v.id === attachedVineId.current);
+      if (vine) {
+        const angle = Math.sin(t * 2.3 + vine.phaseOffset) * 0.65;
+        const angularVel = Math.cos(t * 2.3 + vine.phaseOffset) * 2.3 * 0.65;
+        const tipX = vine.anchor[0] + Math.sin(angle) * (vine.length - 0.4);
+        const tipY = vine.anchor[1] - Math.cos(angle) * (vine.length - 0.4);
+
+        pos.current.set(tipX, tipY - 0.5, 0.3);
+        vel.current.set(0, 0, 0);
+
+        if (jumpBufferTimer.current > 0) {
+          lastVineId.current = vine.id;
+          attachedVineId.current = null;
+          sameVineCooldown.current = 0.45;
+          otherVineCooldown.current = 0.11;
+          jumpBufferTimer.current = 0;
+          const launchVx =
+            THREE.MathUtils.clamp(Math.cos(angle) * angularVel * vine.length * 1.15, -6.5, 6.5) +
+            inputX * 3.8;
+          vel.current.set(launchVx, 10.2, 0);
+          soundEngine.playJump();
+        }
+      }
+    } else {
+      if (!grounded.current) {
+        for (const vine of level.vines) {
+          const blocked =
+            vine.id === lastVineId.current
+              ? sameVineCooldown.current > 0
+              : otherVineCooldown.current > 0;
+          if (blocked) continue;
+          const angle = Math.sin(t * 2.3 + vine.phaseOffset) * 0.65;
+          const tipX = vine.anchor[0] + Math.sin(angle) * (vine.length - 0.4);
+          const tipY = vine.anchor[1] - Math.cos(angle) * (vine.length - 0.4);
+          const dist = Math.hypot(pos.current.x - tipX, pos.current.y + 0.5 - tipY);
+          if (dist < 1.38) {
+            attachedVineId.current = vine.id;
+            soundEngine.playVineSwing();
+            break;
+          }
+        }
+      }
+
+      // 2. ESCADAS
+      const nearLadder = level.ladders.find(
+        (l) =>
+          Math.abs(pos.current.x - l.x) < 0.85 &&
+          pos.current.y >= l.yBottom - 0.25 &&
+          pos.current.y <= l.yTop + 0.25
+      );
+
+      if (!nearLadder) {
+        onLadder.current = false;
+      } else if (!onLadder.current) {
+        const canGrabUp = moveUp && pos.current.y < nearLadder.yTop - 0.2;
+        const canGrabDown = moveDown && pos.current.y > nearLadder.yBottom + 0.15;
+        if (canGrabUp || canGrabDown) {
+          onLadder.current = true;
+        }
+      }
+
+      if (onLadder.current && nearLadder) {
+        const jumpOff = (keys.current['Space'] || mobile.jump) && inputX !== 0;
+        const exitBottom =
+          pos.current.y <= nearLadder.yBottom + 0.12 && inputX !== 0 && !moveUp;
+        const exitTop = pos.current.y >= nearLadder.yTop - 0.3 && inputX !== 0 && !moveDown;
+
+        if (jumpOff) {
+          onLadder.current = false;
+          grounded.current = false;
+          jumpBufferTimer.current = 0;
+          vel.current.set(inputX * 5.2, 6.8, 0);
+          soundEngine.playJump();
+        } else if (exitBottom) {
+          onLadder.current = false;
+          pos.current.y = nearLadder.yBottom;
+          grounded.current = true;
+        } else if (exitTop) {
+          onLadder.current = false;
+          pos.current.x += inputX * 0.28;
+          pos.current.y = 0.0;
+          grounded.current = true;
+        } else {
+          vel.current.y = ((moveUp ? 1 : 0) - (moveDown ? 1 : 0)) * 4.6;
+          vel.current.x = inputX * 3.8;
+          if (moveUp || moveDown) {
+            pos.current.x = THREE.MathUtils.lerp(pos.current.x, nearLadder.x, dt * 8);
+          } else {
+            pos.current.x += vel.current.x * dt;
+          }
+          pos.current.y += vel.current.y * dt;
+          pos.current.y = THREE.MathUtils.clamp(pos.current.y, nearLadder.yBottom, nearLadder.yTop);
+          grounded.current = true;
+          if (Math.abs(vel.current.y) > 0.5 && ladderSoundTimer.current <= 0) {
+            soundEngine.playLadderStep();
+            ladderSoundTimer.current = 0.26;
+          }
+        }
+      }
+
+      if (!onLadder.current) {
+        // 3. MOVIMENTAÇÃO NORMAL
+        isCrouching.current = Boolean(moveDown && grounded.current);
+
+        let inTar = false;
+        for (const tar of level.tarPits) {
+          const currentW = tar.baseWidth * (0.75 + 0.25 * Math.sin(t * 1.8));
+          if (
+            Math.abs(pos.current.x - tar.x) < currentW / 2 &&
+            pos.current.y <= 0.15 &&
+            pos.current.y >= -1.2
+          ) {
+            inTar = true;
+            pos.current.y -= dt * 0.65;
+            if (pos.current.y < -0.95) {
+              soundEngine.playDamage();
+              vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
+              store.damagePlayer(500, true);
+            }
+          }
+        }
+
+        const maxSpeed = isCrouching.current
+          ? 3.2
+          : inTar
+            ? 2.4
+            : store.speedTimer > 0
+              ? 9.1
+              : 6.8;
+        if (hurtTimer.current <= 0) {
+          vel.current.x = THREE.MathUtils.lerp(vel.current.x, inputX * maxSpeed, dt * 14);
+        }
+
+        if (jumpBufferTimer.current > 0 && (coyoteTimer.current > 0 || inTar)) {
+          vel.current.y = inTar ? 7.8 : 10.6;
+          grounded.current = false;
+          coyoteTimer.current = 0;
+          jumpBufferTimer.current = 0;
+          soundEngine.playJump();
+          vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 4, true);
+        } else if (
+          jumpBufferTimer.current > 0 &&
+          !grounded.current &&
+          store.doubleJumpTimer > 0 &&
+          airJumpsLeft.current > 0
+        ) {
+          vel.current.y = 10.2;
+          airJumpsLeft.current -= 1;
+          jumpBufferTimer.current = 0;
+          soundEngine.playJump();
+          vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.2, '#a3e635', 10);
+        }
+
+        if (!jumpPressed && vel.current.y > 4.0) vel.current.y -= 28 * dt;
+        if (!inTar) vel.current.y -= 24.5 * dt;
+
+        const prevY = pos.current.y;
+        pos.current.x += vel.current.x * dt;
+        pos.current.y += vel.current.y * dt;
+
+        pos.current.x = THREE.MathUtils.clamp(pos.current.x, WORLD_MIN_X, level.worldMaxX);
+
+        grounded.current = false;
+        for (const p of level.platforms) {
+          if (p.crumbling && vfxBus.crumblingStates.get(p.id)?.state === 'fallen') {
+            continue;
+          }
+          const halfW = p.w / 2;
+          const topY = p.y + p.h / 2;
+          const botY = p.y - p.h / 2;
+
+          if (p.type === 'cave-wall') {
+            if (
+              Math.abs(pos.current.x - p.x) < halfW + 0.35 &&
+              pos.current.y < topY &&
+              pos.current.y + 1.4 > botY
+            ) {
+              if (pos.current.x < p.x) pos.current.x = p.x - halfW - 0.35;
+              else pos.current.x = p.x + halfW + 0.35;
+            }
+            continue;
+          }
+
+          if (
+            pos.current.x > p.x - halfW - 0.25 &&
+            pos.current.x < p.x + halfW + 0.25 &&
+            prevY >= topY - 0.18 &&
+            pos.current.y <= topY &&
+            vel.current.y <= 0
+          ) {
+            pos.current.y = topY;
+            vel.current.y = 0;
+            grounded.current = true;
+            airJumpsLeft.current = 1;
+            coyoteTimer.current = 0.12;
+            if (p.crumbling && !vfxBus.crumblingStates.has(p.id)) {
+              vfxBus.crumblingStates.set(p.id, { state: 'shaking', timer: 0 });
+              soundEngine.playCrumble();
+            }
+          }
+        }
+
+        for (const croc of level.crocs) {
+          const jawOpen = Math.sin(t * 2.2 + croc.phaseOffset) > 0.25;
+          if (
+            Math.abs(pos.current.x - croc.x) < 1.15 &&
+            prevY >= croc.y + 0.08 &&
+            pos.current.y <= croc.y + 0.38 &&
+            vel.current.y <= 0
+          ) {
+            if (!jawOpen) {
+              pos.current.y = croc.y + 0.38;
+              vel.current.y = 0;
+              grounded.current = true;
+              landedOnCroc = true;
+              coyoteTimer.current = 0.12;
+            } else {
+              soundEngine.playCrocSnap();
+              soundEngine.playDamage();
+              vfxBus.emitSplash(croc.x, croc.y + 0.1, 14);
+              vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.3);
+              store.damagePlayer(500, true);
+            }
+          }
+        }
+
+        // Checkpoints seguros na superfície
+        if (grounded.current && pos.current.y >= -0.05 && !landedOnCroc) {
+          for (const cp of level.safeCheckpoints) {
+            if (pos.current.x >= cp) {
+              if (cp > checkpointX.current) checkpointX.current = cp;
+              if (cp > level.safeCheckpoints[0] && !vfxBus.activeCheckpoints.has(cp)) {
+                vfxBus.activeCheckpoints.add(cp);
+                soundEngine.playCheckpoint();
+                vfxBus.emitSparkle(cp, 1.35, '#4ade80', 14);
+                vfxBus.emitFloatingText('CHECKPOINT!', '#4ade80', cp, 1.85);
+              }
+            }
+          }
+        }
+
+        // Queda em lagos ou abismos
+        const hazardGap = level.hazardGaps.find(
+          (g) => Math.abs(pos.current.x - g.x) < g.width / 2
+        );
+        if ((hazardGap && pos.current.y < -0.82) || pos.current.y < -6.5) {
+          soundEngine.playDamage();
+          if (hazardGap?.hasWater) {
+            soundEngine.playSplash();
+            vfxBus.emitSplash(pos.current.x, -0.35, 16);
+          }
+          vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
+          store.damagePlayer(500, true);
+        }
+      }
+    }
+
+    // VFX de aterrissagem, corrida e som de passos
+    if (!wasGrounded.current && grounded.current && !onLadder.current) {
+      if (landedOnCroc) {
+        soundEngine.playSplash();
+        vfxBus.emitSplash(pos.current.x, pos.current.y - 0.15, 7);
+      } else {
+        soundEngine.playFootstep(pos.current.y < -1.5);
+        vfxBus.emitDust(pos.current.x, pos.current.y + 0.04, 7, true);
+      }
+    } else if (
+      grounded.current &&
+      !onLadder.current &&
+      !landedOnCroc &&
+      Math.abs(vel.current.x) > 2.2
+    ) {
+      if (dustTimer.current <= 0) {
+        vfxBus.emitDust(pos.current.x - facing.current * 0.25, pos.current.y + 0.04, 2, false);
+        dustTimer.current = 0.13;
+      }
+      if (stepSoundTimer.current <= 0) {
+        soundEngine.playFootstep(pos.current.y < -1.5);
+        stepSoundTimer.current = 0.24;
+      }
+    }
+    wasGrounded.current = grounded.current;
+    vfxBus.playerX = pos.current.x;
+    vfxBus.playerY = pos.current.y;
+
+    // Telemetria Modo Infinito + Wrap Contínuo
+    if (store.gameMode === 'endless') {
+      const totalDist = endlessLapOffset.current + Math.max(0, pos.current.x);
+      if (totalDist > maxEndlessDistance.current) {
+        maxEndlessDistance.current = totalDist;
+      }
+      vfxBus.playerDistance = Math.floor(maxEndlessDistance.current);
+
+      if (pos.current.x >= level.worldMaxX - 10) {
+        endlessLapOffset.current += level.worldMaxX - 22;
+        pos.current.x = 12;
+        checkpointX.current = 2;
+        vfxBus.activeCheckpoints.clear();
+        store.resetEndlessLap();
+        vfxBus.emitFloatingText('NOVA VOLTA!', '#34d399', pos.current.x, 1.8);
+      }
+    }
+
+    // 4. COLISÕES DINÂMICAS
+    const playerCenterY = pos.current.y + (isCrouching.current ? 0.45 : 0.75);
+
+    const triggerNonLethalHit = (points: number) => {
+      if (store.invulnerableTimer > 0) return;
+      if (store.hasShield) {
+        soundEngine.playShieldBreak();
+        store.consumeShield();
+        vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.9, '#38bdf8', 18);
+        vfxBus.emitFloatingText('ESCUDO!', '#38bdf8', pos.current.x, pos.current.y + 1.5);
+        vel.current.x = -facing.current * 3.8;
+        vel.current.y = 4.2;
+        return;
+      }
+      soundEngine.playDamage();
+      vfxBus.emitFloatingText(`-${points}`, '#fb7185', pos.current.x, pos.current.y + 1.4);
+      hurtTimer.current = 0.28;
+      onLadder.current = false;
+      attachedVineId.current = null;
+      grounded.current = false;
+      vel.current.x = -facing.current * 4.5;
+      vel.current.y = 4.2;
+      store.damagePlayer(points, false);
+    };
+
+    const speedMult = level.speedMultiplier * (store.gameMode === 'storm' ? 1.2 : 1.0);
+    let logIncoming = false;
+
+    for (const log of level.rollingLogs) {
+      const span = log.startX - log.endX;
+      const cycle = (t * log.speed * speedMult + log.offset * 4) % span;
+      const logX = log.startX - cycle;
+      if (logX > pos.current.x + 7 && logX < pos.current.x + 16 && pos.current.y > -1.0) {
+        logIncoming = true;
+      }
+      if (Math.abs(pos.current.x - logX) < 0.46 && Math.abs(playerCenterY - log.y) < 0.55) {
+        triggerNonLethalHit(150);
+      }
+    }
+    vfxBus.incomingLogWarning = logIncoming;
+
+    for (const trap of level.staticTraps) {
+      if (Math.abs(pos.current.x - trap.x) < 0.44 && Math.abs(playerCenterY - trap.y) < 0.52) {
+        triggerNonLethalHit(200);
+      }
+    }
+
+    for (const sc of level.scorpions) {
+      const mid = (sc.minX + sc.maxX) / 2;
+      const amp = (sc.maxX - sc.minX) / 2;
+      const scX = mid + Math.sin(t * ((sc.speed * speedMult) / amp)) * amp;
+      if (Math.abs(pos.current.x - scX) < 0.5 && Math.abs(playerCenterY - sc.y) < 0.5) {
+        triggerNonLethalHit(250);
+      }
+    }
+
+    for (const bat of level.bats) {
+      const mid = (bat.minX + bat.maxX) / 2;
+      const amp = (bat.maxX - bat.minX) / 2;
+      const batX = mid + Math.cos(t * ((bat.speed * speedMult) / amp)) * amp;
+      const batY = bat.baseY + Math.sin(t * 5) * 0.25;
+      if (
+        !isCrouching.current &&
+        Math.abs(pos.current.x - batX) < 0.5 &&
+        Math.abs(playerCenterY - batY) < 0.46
+      ) {
+        triggerNonLethalHit(250);
+      }
+    }
+
+    // Estalactites / armadilhas rítmicas nas cavernas
+    for (const dtTrap of level.dartTraps) {
+      const cycle = ((t + dtTrap.phase) % dtTrap.period) / dtTrap.period;
+      if (cycle >= 0.72 && cycle < 0.88) {
+        const dropFrac = (cycle - 0.72) / 0.16;
+        const trapY = THREE.MathUtils.lerp(dtTrap.y, -3.55, dropFrac);
+        if (Math.abs(pos.current.x - dtTrap.x) < 0.46 && Math.abs(playerCenterY - trapY) < 0.68) {
+          triggerNonLethalHit(200);
+        }
+      }
+    }
+
+    // Fuga da Pedra Gigante
+    if (level.boulderChase) {
+      const chase = level.boulderChase;
+      if (
+        !vfxBus.boulderActive &&
+        !boulderFinished.current &&
+        pos.current.x >= chase.triggerX &&
+        pos.current.y > -1.0
+      ) {
+        vfxBus.boulderActive = true;
+        vfxBus.boulderX = Math.min(pos.current.x - 9.0, chase.startX);
+        vfxBus.boulderY = 1.65;
+        vfxBus.boulderRot = 0;
+        soundEngine.playBoulderRumble();
+        vfxBus.emitFloatingText('CORRA!', '#f97316', pos.current.x, 2.2);
+      }
+
+      if (vfxBus.boulderActive) {
+        vfxBus.boulderX += chase.speed * dt;
+        vfxBus.boulderRot -= (chase.speed * dt) / 1.6;
+        if (boulderSoundTimer.current <= 0) {
+          soundEngine.playBoulderRumble();
+          vfxBus.emitDust(vfxBus.boulderX - 0.8, 0.2, 4, true);
+          boulderSoundTimer.current = 0.75;
+        }
+        if (Math.abs(pos.current.x - vfxBus.boulderX) < 1.35 && pos.current.y < 2.2) {
+          vfxBus.boulderActive = false;
+          soundEngine.playDamage();
+          vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.4);
+          store.damagePlayer(500, true);
+        } else if (vfxBus.boulderX >= chase.endX) {
+          vfxBus.boulderActive = false;
+          boulderFinished.current = true;
+          vfxBus.emitDust(vfxBus.boulderX, 0.4, 14, true);
+        }
+      }
+    }
+
+    // Coleta de Tesouros com Combo e Ímã
+    const treasureCollectRadius = store.magnetTimer > 0 ? 4.6 : 1.15;
+    for (const tr of store.treasures) {
+      if (!tr.collected) {
+        const dist = Math.hypot(pos.current.x - tr.position[0], playerCenterY - tr.position[1]);
+        if (dist < treasureCollectRadius) {
+          soundEngine.playTreasure();
+          const { points, combo } = store.collectTreasure(tr.id);
+          const txtColor = tr.type === 'diamond' ? '#38bdf8' : '#fde047';
+          const label = combo >= 2 ? `+${points} (x${combo >= 4 ? '2' : '1.5'}!)` : `+${points}`;
+          vfxBus.emitSparkle(tr.position[0], tr.position[1], txtColor, 16);
+          vfxBus.emitFloatingText(label, txtColor, tr.position[0], tr.position[1] + 0.7);
+        }
+      }
+    }
+
+    // Coleta de Power-ups Temporários
+    for (const pu of store.powerUps) {
+      if (!pu.collected) {
+        const dist = Math.hypot(pos.current.x - pu.position[0], playerCenterY - pu.position[1]);
+        if (dist < 1.2) {
+          const picked = store.collectPowerUp(pu.id);
+          if (picked) {
+            soundEngine.playPowerUp();
+            const meta: Record<string, [string, string]> = {
+              shield: ['ESCUDO!', '#38bdf8'],
+              speed: ['VELOCIDADE!', '#fbbf24'],
+              magnet: ['ÍMÃ!', '#f472b6'],
+              doublejump: ['PULO DUPLO!', '#a3e635'],
+            };
+            const [txt, col] = meta[picked];
+            vfxBus.emitSparkle(pu.position[0], pu.position[1], col, 16);
+            vfxBus.emitFloatingText(txt, col, pu.position[0], pu.position[1] + 0.8);
+          }
+        }
+      }
+    }
+
+    // Chefe Guardião da Fase (pular sobre o topo causa 1 de dano)
+    if (level.boss && store.bossHp > 0) {
+      const boss = level.boss;
+      if (!store.bossActive && pos.current.x >= boss.arenaMinX - 4) {
+        store.activateBoss(boss.name, boss.maxHp);
+      }
+
+      const bSpeed = boss.speed * speedMult * (bossHitCooldown.current > 0 ? 0.65 : 1.0);
+      bossState.current.x += bossState.current.dir * bSpeed * dt;
+      if (bossState.current.x <= boss.arenaMinX + 1.5) {
+        bossState.current.x = boss.arenaMinX + 1.5;
+        bossState.current.dir = 1;
+      } else if (bossState.current.x >= boss.arenaMaxX - 1.5) {
+        bossState.current.x = boss.arenaMaxX - 1.5;
+        bossState.current.dir = -1;
+      }
+
+      vfxBus.bossX = bossState.current.x;
+      vfxBus.bossY = boss.y + 0.55 + Math.abs(Math.sin(t * 7)) * 0.08;
+      vfxBus.bossFacing = bossState.current.dir;
+      vfxBus.bossHitFlash = bossHitCooldown.current;
+
+      const prevPlayerY = pos.current.y - vel.current.y * dt;
+      if (
+        Math.abs(pos.current.x - bossState.current.x) < 1.35 &&
+        Math.abs(playerCenterY - (boss.y + 0.75)) < 1.2
+      ) {
+        if (vel.current.y <= 0 && prevPlayerY > boss.y + 0.65 && bossHitCooldown.current <= 0) {
+          bossHitCooldown.current = 0.55;
+          vel.current.y = 10.6;
+          const { defeated } = store.damageBoss();
+          if (defeated) {
+            soundEngine.playBossDefeat();
+            vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#facc15', 28);
+            vfxBus.emitFloatingText(
+              'CHEFE DERROTADO! +5000',
+              '#facc15',
+              bossState.current.x,
+              boss.y + 2.1
+            );
+          } else {
+            soundEngine.playBossHit();
+            vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#fb7185', 14);
+            vfxBus.emitFloatingText('-1 HP!', '#fb7185', bossState.current.x, boss.y + 1.8);
+          }
+        } else if (bossHitCooldown.current <= 0) {
+          triggerNonLethalHit(250);
+        }
+      }
+    }
+
+    // Coleta do Ídolo Maia no Subterrâneo
+    if (level.idolPosition && !store.hasIdol) {
+      const dist = Math.hypot(
+        pos.current.x - level.idolPosition[0],
+        playerCenterY - level.idolPosition[1]
+      );
+      if (dist < 1.25) {
+        soundEngine.playIdolPickup();
+        store.collectIdol();
+        vfxBus.emitSparkle(level.idolPosition[0], level.idolPosition[1], '#facc15', 22);
+        vfxBus.emitFloatingText(
+          'ÍDOLO MAIA! +5000',
+          '#facc15',
+          level.idolPosition[0],
+          level.idolPosition[1] + 0.9
+        );
+      }
+    }
+
+    // Coleta de Itens de Cura
+    for (const item of store.healItems) {
+      if (!item.collected) {
+        const dist = Math.hypot(pos.current.x - item.position[0], playerCenterY - item.position[1]);
+        if (dist < 1.1) {
+          soundEngine.playHeal();
+          const healed = store.collectHealItem(item.id);
+          vfxBus.emitSparkle(item.position[0], item.position[1], '#4ade80', 14);
+          vfxBus.emitFloatingText(
+            healed ? '+1 VIDA' : '+500',
+            healed ? '#4ade80' : '#fde047',
+            item.position[0],
+            item.position[1] + 0.7
+          );
+        }
+      }
+    }
+
+    // Chegada ao Portal do Templo Maia (Campanha)
+    if (level.portalX !== null) {
+      if (Math.abs(pos.current.x - level.portalX) < 1.35 && Math.abs(pos.current.y) < 2.2) {
+        const collectedCount = store.treasures.filter((tr) => tr.collected).length;
+        const bossCleared = !level.boss || store.bossHp <= 0;
+        if (store.hasIdol && collectedCount >= level.requiredTreasures && bossCleared) {
+          soundEngine.playPortalOpen();
+          vfxBus.emitSparkle(level.portalX, 1.4, '#2dd4bf', 24);
+          store.completeLevel();
+        } else if (portalNoticeCooldown.current <= 0) {
+          portalNoticeCooldown.current = 1.8;
+          const missing = Math.max(0, level.requiredTreasures - collectedCount);
+          const msg = !store.hasIdol
+            ? 'Falta o Ídolo na caverna!'
+            : missing > 0
+              ? `Faltam ${missing} tesouros!`
+              : 'Derrote o Guardião!';
+          vfxBus.emitFloatingText(msg, '#fb7185', level.portalX - 1.2, 2.35);
+        }
+      }
+    }
+
+    // 5. ATUALIZA QUADRO DO SPRITE
+    let activeMaterial = runMaterial;
+    const speedX = Math.abs(vel.current.x);
+
+    if (hurtTimer.current > 0) {
+      activeMaterial = extraActionMaterial;
+      extraActionMaterial.uniforms.uOffset.value.set(0.5, 0.0);
+    } else if (attachedVineId.current) {
+      activeMaterial = actionMaterial;
+      actionMaterial.uniforms.uOffset.value.set(0.0, 0.0);
+    } else if (onLadder.current) {
+      activeMaterial = extraActionMaterial;
+      climbPhase.current += dt * Math.abs(vel.current.y) * 2.4;
+      const climbStep = Math.floor(climbPhase.current) % 2;
+      extraActionMaterial.uniforms.uOffset.value.set(climbStep === 0 ? 0.0 : 0.5, 0.5);
+    } else if (isCrouching.current) {
+      activeMaterial = actionMaterial;
+      actionMaterial.uniforms.uOffset.value.set(0.5, 0.0);
+    } else if (!grounded.current) {
+      if (vel.current.y < -1.2) {
+        activeMaterial = extraActionMaterial;
+        extraActionMaterial.uniforms.uOffset.value.set(0.0, 0.0);
+      } else {
+        activeMaterial = actionMaterial;
+        actionMaterial.uniforms.uOffset.value.set(0.5, 0.5);
+      }
+    } else if (speedX >= 0.45) {
+      activeMaterial = runMaterial;
+      runPhase.current += dt * speedX * 2.15;
+      const frameIdx = Math.floor(runPhase.current) % RUN_CYCLE_OFFSETS.length;
+      const [ox, oy] = RUN_CYCLE_OFFSETS[frameIdx];
+      runMaterial.uniforms.uOffset.value.set(ox, oy);
+    } else {
+      activeMaterial = runMaterial;
+      runPhase.current = 0;
+      runMaterial.uniforms.uOffset.value.set(0.5, 0.5);
+    }
+
+    activeMaterial.uniforms.uFlipX.value =
+      onLadder.current ? 0.0 : facing.current === -1 ? 1.0 : 0.0;
+    activeMaterial.uniforms.uOpacity.value =
+      store.invulnerableTimer > 0 && Math.floor(t * 16) % 2 === 0 ? 0.35 : 1.0;
+
+    if (spriteMeshRef.current) {
+      if (spriteMeshRef.current.material !== activeMaterial) {
+        spriteMeshRef.current.material = activeMaterial;
+      }
+
+      const isRunning =
+        speedX >= 0.45 && grounded.current && !onLadder.current && hurtTimer.current <= 0;
+      const runBob = isRunning ? Math.abs(Math.sin(runPhase.current * Math.PI * 0.25)) * 0.04 : 0;
+      const breathScale =
+        !isRunning &&
+        grounded.current &&
+        !onLadder.current &&
+        !isCrouching.current &&
+        hurtTimer.current <= 0
+          ? 1 + Math.sin(t * 3.4) * 0.015
+          : 1;
+
+      spriteMeshRef.current.position.set(pos.current.x, pos.current.y + 0.87 + runBob, 0.35);
+      spriteMeshRef.current.scale.set(1, breathScale, 1);
+
+      if (shieldRingRef.current) {
+        shieldRingRef.current.visible = store.hasShield;
+        if (store.hasShield) {
+          shieldRingRef.current.position.set(pos.current.x, pos.current.y + 0.85, 0.33);
+          shieldRingRef.current.rotation.z = t * 2.2;
+          const s = 1 + Math.sin(t * 5) * 0.06;
+          shieldRingRef.current.scale.set(s, s, 1);
+        }
+      }
+
+      if (attachedVineId.current) {
+        const vine = level.vines.find((v) => v.id === attachedVineId.current);
+        spriteMeshRef.current.rotation.z = vine
+          ? Math.sin(t * 2.3 + vine.phaseOffset) * 0.42
+          : 0;
+      } else if (onLadder.current) {
+        spriteMeshRef.current.rotation.z = 0;
+      } else {
+        spriteMeshRef.current.rotation.z = isRunning
+          ? -facing.current * 0.035
+          : -vel.current.x * 0.012;
+      }
+    }
+
+    // Sombra de contato dinâmica
+    if (shadowMeshRef.current && shadowMatRef.current) {
+      let floorY: number | null = null;
+      for (const p of level.platforms) {
+        if (p.type === 'cave-wall') continue;
+        if (p.crumbling && vfxBus.crumblingStates.get(p.id)?.state === 'fallen') continue;
+        const halfW = p.w / 2;
+        const topY = p.y + p.h / 2;
+        if (
+          pos.current.x >= p.x - halfW &&
+          pos.current.x <= p.x + halfW &&
+          topY <= pos.current.y + 0.18
+        ) {
+          if (floorY === null || topY > floorY) floorY = topY;
+        }
+      }
+
+      if (floorY !== null && !attachedVineId.current && !onLadder.current) {
+        const heightAbove = Math.max(0, pos.current.y - floorY);
+        const scale = THREE.MathUtils.clamp(1 - heightAbove * 0.22, 0.32, 1.0);
+        shadowMeshRef.current.visible = heightAbove < 3.8;
+        shadowMeshRef.current.position.set(pos.current.x, floorY + 0.03, 0.29);
+        shadowMeshRef.current.scale.set(scale, scale, 1);
+        shadowMatRef.current.opacity = THREE.MathUtils.clamp(0.58 - heightAbove * 0.14, 0.1, 0.58);
+      } else {
+        shadowMeshRef.current.visible = false;
+      }
+    }
+
+    // 6. CÂMERA CINEMATOGRÁFICA SUAVE COM LIMITES DO MUNDO
+    const targetCamX = THREE.MathUtils.clamp(
+      pos.current.x + facing.current * 2.4,
+      4.5,
+      level.worldMaxX - 4.5
+    );
+    const caveBlend = THREE.MathUtils.clamp((-pos.current.y - 0.6) / 2.2, 0, 1);
+    const targetCamY = THREE.MathUtils.lerp(
+      Math.max(1.4, pos.current.y + 1.5),
+      -2.3,
+      caveBlend
+    );
+    const isCompactLandscape = size.height < 520;
+    const targetCamZ = THREE.MathUtils.lerp(
+      isCompactLandscape ? 13.8 : 12.8,
+      isCompactLandscape ? 12.2 : 11.4,
+      caveBlend
+    );
+
+    const boulderShake = vfxBus.boulderActive ? 0.06 : 0;
+    const totalShake = store.shakeIntensity + boulderShake;
+    const shakeX = (Math.random() - 0.5) * totalShake;
+    const shakeY = (Math.random() - 0.5) * totalShake;
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, dt * 5) + shakeX;
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, dt * 4) + shakeY;
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, dt * 3);
+    camera.lookAt(camera.position.x, camera.position.y - 0.5, 0);
+  });
+
+  return (
+    <group>
+      <mesh ref={shadowMeshRef} position={[2, 0.03, 0.29]}>
+        <planeGeometry args={[1.35, 0.34]} />
+        <meshBasicMaterial
+          ref={shadowMatRef}
+          map={shadowTex}
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={shieldRingRef} position={[2, 0.9, 0.33]} visible={false}>
+        <ringGeometry args={[0.88, 1.02, 24]} />
+        <meshBasicMaterial color="#38bdf8" transparent opacity={0.62} depthWrite={false} />
+      </mesh>
+      <mesh ref={spriteMeshRef} position={[2, 1.07, 0.35]} material={runMaterial}>
+        <planeGeometry args={[2.1, 2.1]} />
+      </mesh>
+    </group>
+  );
+};

@@ -1,0 +1,27 @@
+# Dependências e Node/Next
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env*.local
+.DS_Store
+
+# Tauri / Rust build
+src-tauri/target/
+
+# Android Gradle & Capacitor sync outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/build/
+*.iml
+.idea/
+
+# Binários compilados finais (.exe e .apk)
+dist-builds/
+
+# Logs temporários
+*.log
