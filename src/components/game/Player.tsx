@@ -1202,34 +1202,58 @@ export const Player: React.FC = () => {
 
       squashX.current = THREE.MathUtils.lerp(squashX.current, 1, dt * 12);
       squashY.current = THREE.MathUtils.lerp(squashY.current, 1, dt * 12);
-      spriteMeshRef.current.position.set(pos.current.x, pos.current.y + 0.87 + runBob, 0.35);
       spriteMeshRef.current.scale.set(squashX.current, breathScale * squashY.current, 1);
+
+      if (attachedVineId.current) {
+        const vine = level.vines.find((v) => v.id === attachedVineId.current);
+        if (vine) {
+          const angle = Math.sin(t * 2.3 + vine.phaseOffset) * 0.65;
+          const tipX = vine.anchor[0] + Math.sin(angle) * (vine.length - 0.4);
+          const tipY = vine.anchor[1] - Math.cos(angle) * (vine.length - 0.4);
+          const hx = facing.current * 0.38;
+          const hy = 0.34;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const rx = hx * cosA - hy * sinA;
+          const ry = hx * sinA + hy * cosA;
+          spriteMeshRef.current.position.set(tipX - rx, tipY - ry, 0.35);
+          spriteMeshRef.current.rotation.z = angle;
+        } else {
+          spriteMeshRef.current.position.set(pos.current.x, pos.current.y + 0.87 + runBob, 0.35);
+          spriteMeshRef.current.rotation.z = 0;
+        }
+      } else if (attachedBalloonId.current) {
+        spriteMeshRef.current.position.set(
+          pos.current.x - facing.current * 0.36,
+          pos.current.y + 0.87,
+          0.35
+        );
+        spriteMeshRef.current.rotation.z = Math.sin(t * 1.6) * 0.06;
+      } else {
+        spriteMeshRef.current.position.set(pos.current.x, pos.current.y + 0.87 + runBob, 0.35);
+        if (slideTimer.current > 0) {
+          spriteMeshRef.current.rotation.z = facing.current * 0.16;
+        } else if (onLadder.current) {
+          spriteMeshRef.current.rotation.z = 0;
+        } else {
+          spriteMeshRef.current.rotation.z = isRunning
+            ? -facing.current * 0.035
+            : -vel.current.x * 0.012;
+        }
+      }
 
       if (shieldRingRef.current) {
         shieldRingRef.current.visible = store.hasShield;
         if (store.hasShield) {
-          shieldRingRef.current.position.set(pos.current.x, pos.current.y + 0.85, 0.33);
+          shieldRingRef.current.position.set(
+            spriteMeshRef.current.position.x,
+            spriteMeshRef.current.position.y - 0.02,
+            0.33
+          );
           shieldRingRef.current.rotation.z = t * 2.2;
           const s = 1 + Math.sin(t * 5) * 0.06;
           shieldRingRef.current.scale.set(s, s, 1);
         }
-      }
-
-      if (attachedVineId.current) {
-        const vine = level.vines.find((v) => v.id === attachedVineId.current);
-        spriteMeshRef.current.rotation.z = vine
-          ? Math.sin(t * 2.3 + vine.phaseOffset) * 0.42
-          : 0;
-      } else if (attachedBalloonId.current) {
-        spriteMeshRef.current.rotation.z = Math.sin(t * 1.6) * 0.06;
-      } else if (slideTimer.current > 0) {
-        spriteMeshRef.current.rotation.z = facing.current * 0.16;
-      } else if (onLadder.current) {
-        spriteMeshRef.current.rotation.z = 0;
-      } else {
-        spriteMeshRef.current.rotation.z = isRunning
-          ? -facing.current * 0.035
-          : -vel.current.x * 0.012;
       }
     }
 
