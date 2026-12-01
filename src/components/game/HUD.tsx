@@ -114,6 +114,7 @@ export const HUD: React.FC = () => {
   const achievements = useGameStore((s) => s.achievements);
   const recentAchievement = useGameStore((s) => s.recentAchievement);
   const selectedSkin = useGameStore((s) => s.selectedSkin);
+  const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const isMuted = useGameStore((s) => s.isMuted);
   const musicMuted = useGameStore((s) => s.musicMuted);
   const lastRank = useGameStore((s) => s.lastRank);
@@ -126,8 +127,10 @@ export const HUD: React.FC = () => {
   const nextLevel = useGameStore((s) => s.nextLevel);
   const loadHighScore = useGameStore((s) => s.loadHighScore);
   const togglePause = useGameStore((s) => s.togglePause);
+  const pauseGame = useGameStore((s) => s.pauseGame);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const toggleMusicMute = useGameStore((s) => s.toggleMusicMute);
+  const toggleGraphicsQuality = useGameStore((s) => s.toggleGraphicsQuality);
 
   const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
 
@@ -139,6 +142,20 @@ export const HUD: React.FC = () => {
   useEffect(() => {
     loadHighScore();
   }, [loadHighScore]);
+
+  // Auto-pausa quando a janela ou aba vai para segundo plano
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) pauseGame();
+    };
+    const onBlur = () => pauseGame();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [pauseGame]);
 
   useEffect(() => {
     soundEngine.setMuted(isMuted);
@@ -669,6 +686,18 @@ export const HUD: React.FC = () => {
                         );
                       })}
                     </div>
+                    <button
+                      type="button"
+                      onClick={toggleGraphicsQuality}
+                      className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                        graphicsQuality === 'high'
+                          ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                          : 'border-sky-400/35 bg-sky-500/15 text-sky-300'
+                      }`}
+                      title="Alternar efeitos visuais (Alta / Leve)"
+                    >
+                      {graphicsQuality === 'high' ? 'Alta' : 'Leve'}
+                    </button>
                     <span className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-500/25 bg-black/40 px-2 py-1 text-[10px] font-bold text-amber-300">
                       <Award className="h-3 w-3" /> {achievements.length}/6
                     </span>

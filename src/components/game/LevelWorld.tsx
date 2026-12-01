@@ -5,231 +5,22 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { createChromaSpriteMaterial } from '@/utils/chromaKeyMaterial';
+import {
+  createCaveAlphaMap,
+  createForegroundFoliageTexture,
+  createGodRayTexture,
+  createWaterBodyAlphaMap,
+  createWaterRippleTexture,
+} from '@/utils/proceduralTextures';
 import { useGameStore } from '@/store/gameStore';
 import { soundEngine } from '@/utils/soundEngine';
 import { getLevelData } from './levelData';
-
-function createWaterRippleTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, 512, 128);
-
-    const grad = ctx.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0.0, 'rgba(130, 230, 210, 0.0)');
-    grad.addColorStop(0.11, 'rgba(150, 240, 220, 0.36)');
-    grad.addColorStop(0.28, 'rgba(28, 110, 96, 0.56)');
-    grad.addColorStop(0.72, 'rgba(10, 50, 44, 0.52)');
-    grad.addColorStop(0.88, 'rgba(6, 28, 26, 0.25)');
-    grad.addColorStop(1.0, 'rgba(6, 28, 26, 0.0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 128);
-
-    for (let i = 0; i < 18; i++) {
-      const y = 18 + (i % 5) * 16 + Math.sin(i * 1.9) * 3;
-      const x = (i * 53) % 480;
-      const w = 36 + (i % 4) * 18;
-      ctx.strokeStyle =
-        i % 3 === 0 ? 'rgba(215, 255, 245, 0.55)' : 'rgba(110, 220, 200, 0.30)';
-      ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.4;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + w * 0.5, y - 4, x + w, y);
-      ctx.stroke();
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.repeat.set(2.5, 1);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createWaterBodyAlphaMap(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, 256, 256);
-
-    const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
-    vGrad.addColorStop(0.0, 'rgba(0,0,0,1)');
-    vGrad.addColorStop(0.11, 'rgba(255,255,255,1)');
-    vGrad.addColorStop(0.80, 'rgba(255,255,255,1)');
-    vGrad.addColorStop(1.0, 'rgba(0,0,0,1)');
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(0, 0, 256, 256);
-
-    // Suaviza levemente as extremidades laterais da água atrás das margens
-    const hFadeL = ctx.createLinearGradient(0, 0, 16, 0);
-    hFadeL.addColorStop(0, 'rgba(0,0,0,1)');
-    hFadeL.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = hFadeL;
-    ctx.fillRect(0, 0, 16, 256);
-
-    const hFadeR = ctx.createLinearGradient(240, 0, 256, 0);
-    hFadeR.addColorStop(0, 'rgba(0,0,0,0)');
-    hFadeR.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = hFadeR;
-    ctx.fillRect(240, 0, 16, 256);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  return tex;
-}
-
-function createCaveAlphaMap(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
-    vGrad.addColorStop(0.0, '#000000');
-    vGrad.addColorStop(0.14, '#ffffff');
-    vGrad.addColorStop(0.92, '#ffffff');
-    vGrad.addColorStop(1.0, '#000000');
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(0, 0, 256, 256);
-
-    const hFadeL = ctx.createLinearGradient(0, 0, 10, 0);
-    hFadeL.addColorStop(0, 'rgba(0,0,0,1)');
-    hFadeL.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = hFadeL;
-    ctx.fillRect(0, 0, 10, 256);
-
-    const hFadeR = ctx.createLinearGradient(246, 0, 256, 0);
-    hFadeR.addColorStop(0, 'rgba(0,0,0,0)');
-    hFadeR.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = hFadeR;
-    ctx.fillRect(246, 0, 10, 256);
-  }
-  return new THREE.CanvasTexture(canvas);
-}
-
-function createGodRayTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, 256, 512);
-    const hGrad = ctx.createLinearGradient(0, 0, 256, 0);
-    hGrad.addColorStop(0.0, 'rgba(255, 240, 170, 0)');
-    hGrad.addColorStop(0.32, 'rgba(255, 240, 170, 0.16)');
-    hGrad.addColorStop(0.5, 'rgba(255, 248, 205, 0.28)');
-    hGrad.addColorStop(0.68, 'rgba(255, 240, 170, 0.16)');
-    hGrad.addColorStop(1.0, 'rgba(255, 240, 170, 0)');
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(0, 0, 256, 512);
-
-    ctx.globalCompositeOperation = 'destination-in';
-    const vGrad = ctx.createLinearGradient(0, 0, 0, 512);
-    vGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
-    vGrad.addColorStop(0.18, 'rgba(255,255,255,0.9)');
-    vGrad.addColorStop(0.78, 'rgba(255,255,255,0.45)');
-    vGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(0, 0, 256, 512);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createForegroundFoliageTexture(variant: 'fern' | 'branch'): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, 512, 512);
-
-    if (variant === 'fern') {
-      const fronds = [
-        { angle: -0.75, len: 340, x0: 256, y0: 512 },
-        { angle: -0.35, len: 410, x0: 245, y0: 512 },
-        { angle: 0.15, len: 390, x0: 265, y0: 512 },
-        { angle: 0.62, len: 320, x0: 270, y0: 512 },
-      ];
-      for (const f of fronds) {
-        ctx.save();
-        ctx.translate(f.x0, f.y0);
-        ctx.rotate(f.angle);
-
-        ctx.strokeStyle = '#06120c';
-        ctx.lineWidth = 8;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(18, -f.len * 0.5, 0, -f.len);
-        ctx.stroke();
-
-        const pairs = 15;
-        for (let i = 2; i < pairs; i++) {
-          const frac = i / pairs;
-          const py = -f.len * frac;
-          const leafLen = Math.sin(frac * Math.PI) * 95 + 14;
-          const leafW = 14 * (1 - frac * 0.45);
-
-          for (const side of [-1, 1]) {
-            ctx.fillStyle = i % 3 === 0 ? '#0b2116' : '#05100a';
-            ctx.beginPath();
-            ctx.ellipse(
-              side * leafLen * 0.52,
-              py - 6,
-              leafLen * 0.55,
-              leafW,
-              side * -0.28,
-              0,
-              Math.PI * 2
-            );
-            ctx.fill();
-          }
-        }
-        ctx.restore();
-      }
-    } else {
-      ctx.strokeStyle = '#050f0a';
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.moveTo(0, 40);
-      ctx.bezierCurveTo(150, 95, 310, 45, 485, 175);
-      ctx.stroke();
-
-      const leaves = [
-        { x: 95, y: 95, rx: 52, ry: 22, rot: 0.55 },
-        { x: 175, y: 120, rx: 64, ry: 25, rot: 0.85 },
-        { x: 255, y: 112, rx: 58, ry: 24, rot: 0.4 },
-        { x: 345, y: 145, rx: 66, ry: 26, rot: 0.72 },
-        { x: 425, y: 195, rx: 54, ry: 22, rot: 1.05 },
-        { x: 215, y: 175, rx: 46, ry: 18, rot: 1.2 },
-      ];
-      for (const lf of leaves) {
-        ctx.save();
-        ctx.translate(lf.x, lf.y);
-        ctx.rotate(lf.rot);
-        ctx.fillStyle = '#07170f';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, lf.rx, lf.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 export const LevelWorld: React.FC = () => {
   const { camera } = useThree();
   const currentLevelId = useGameStore((s) => s.currentLevelId);
   const gameMode = useGameStore((s) => s.gameMode);
+  const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
 
   const bgGroupRef = useRef<THREE.Group>(null);
@@ -765,7 +556,7 @@ export const LevelWorld: React.FC = () => {
       />
 
       {/* Raios de Sol diagonais suaves atravessando a copa das árvores */}
-      {!level.lightningEnabled && gameMode !== 'storm' && (
+      {graphicsQuality === 'high' && !level.lightningEnabled && gameMode !== 'storm' && (
         <group position={[0, 4.6, -2.2]}>
           {bgOffsets.map((offsetX, idx) => (
             <mesh

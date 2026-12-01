@@ -372,11 +372,12 @@ export const GameEffects: React.FC = () => {
     }
 
     // Atualiza folhas tropicais caindo suavemente na selva
+    const isLowQuality = useGameStore.getState().graphicsQuality === 'low';
     if (leavesMeshRef.current) {
       const showLeaves = camera.position.y > -1.4;
       for (let i = 0; i < MAX_LEAVES; i++) {
         const lf = leafPool.current[i];
-        if (!showLeaves) {
+        if (!showLeaves || (isLowQuality && i % 2 === 1)) {
           dummy.position.set(0, -999, 0);
           dummy.scale.setScalar(0.0001);
         } else {
@@ -408,7 +409,7 @@ export const GameEffects: React.FC = () => {
         (storeState.gameMode === 'storm' || activeLevel.rainEnabled) && camera.position.y > -1.4;
       for (let i = 0; i < MAX_RAIN; i++) {
         const rd = rainPool.current[i];
-        if (!showRain) {
+        if (!showRain || (isLowQuality && i % 2 === 1)) {
           dummy.position.set(0, -999, 0);
           dummy.scale.setScalar(0.0001);
         } else {

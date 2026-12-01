@@ -5,6 +5,7 @@ export type GameStatus = 'menu' | 'playing' | 'paused' | 'gameover' | 'victory';
 export type GameMode = 'classic' | 'storm' | 'endless';
 export type RankGrade = 'S' | 'A' | 'B' | 'C';
 export type ExplorerSkin = 'classic' | 'night' | 'golden';
+export type GraphicsQuality = 'high' | 'low';
 export type AchievementId =
   | 'first_idol'
   | 'boss_slayer'
@@ -141,6 +142,7 @@ interface GameState {
   achievements: AchievementId[];
   recentAchievement: AchievementId | null;
   selectedSkin: ExplorerSkin;
+  graphicsQuality: GraphicsQuality;
   isMuted: boolean;
   musicMuted: boolean;
   shakeIntensity: number;
@@ -157,8 +159,10 @@ interface GameState {
   nextLevel: () => void;
   loadHighScore: () => void;
   togglePause: () => void;
+  pauseGame: () => void;
   toggleMute: () => void;
   toggleMusicMute: () => void;
+  toggleGraphicsQuality: () => void;
   tickTimer: (delta: number) => void;
   collectTreasure: (id: string) => { points: number; combo: number };
   collectSecretBonus: (points?: number) => void;
@@ -208,6 +212,7 @@ export const useGameStore = create<GameState>((set) => ({
   achievements: [],
   recentAchievement: null,
   selectedSkin: 'classic',
+  graphicsQuality: 'high',
   isMuted: false,
   musicMuted: false,
   shakeIntensity: 0,
@@ -347,6 +352,9 @@ export const useGameStore = create<GameState>((set) => ({
         // Ignora meta corrompido
       }
 
+      const savedQuality = localStorage.getItem('pitfall_graphics_quality');
+      const graphicsQuality: GraphicsQuality = savedQuality === 'low' ? 'low' : state.graphicsQuality;
+
       return {
         highScore: Number.isFinite(saved) && saved > state.highScore ? saved : state.highScore,
         unlockedLevel: Number.isFinite(savedUnlocked)
@@ -358,6 +366,7 @@ export const useGameStore = create<GameState>((set) => ({
         leaderboard: parsedBoard,
         achievements,
         selectedSkin,
+        graphicsQuality,
       };
     }),
 
@@ -368,9 +377,21 @@ export const useGameStore = create<GameState>((set) => ({
       return state;
     }),
 
+  pauseGame: () =>
+    set((state) => (state.status === 'playing' ? { status: 'paused' } : state)),
+
   toggleMute: () => set((state) => ({ isMuted: !state.isMuted })),
 
   toggleMusicMute: () => set((state) => ({ musicMuted: !state.musicMuted })),
+
+  toggleGraphicsQuality: () =>
+    set((state) => {
+      const next: GraphicsQuality = state.graphicsQuality === 'high' ? 'low' : 'high';
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pitfall_graphics_quality', next);
+      }
+      return { graphicsQuality: next };
+    }),
 
   tickTimer: (delta) =>
     set((state) => {

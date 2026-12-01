@@ -364,3 +364,23 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 21 — Áudio Clássico 0 MB:** música procedural de 32 passos adaptada para Selva, Caverna e Perseguição/Chefe, jingle retrô ao agarrar cipó e fanfarra de abertura de expedição.
 - **Fase 22 — Clássicos do Atari:** poços pulsantes de areia movediça, troncos parados além dos rolantes e parede secreta rachada em cada caverna escondendo `+5000` pontos (`SEGREDO!`).
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 16. Otimização V6 (Fases 23–26) — Sprites RGBA Nativos, Refatoração Procedural, Redução de Assets & UX Mobile
+
+### Arquivos criados/alterados
+- `public/assets/*.png` (`croc-sheet`, `obstacles-sheet`, `obstacles-extra-sheet`, `treasures-sheet`, `props-v2-sheet`, `jungle-midground`, `tiles-surface`) + `explorer-sheet.png` e `jungle-bg.jpg` *(convertidos para transparência RGBA real por flood-fill + descontaminação de contorno, com redução de VRAM)*
+- `src/utils/chromaKeyMaterial.ts` *(padrão `useNativeAlpha = true` sem 8 leituras extras de textura na GPU)*
+- `src/utils/proceduralTextures.ts` *(novo — centraliza todas as 15 fábricas de `CanvasTexture` procedurais)*
+- `src/components/game/LevelWorld.tsx` & `src/components/game/Obstacles.tsx` *(importam de `@/utils/proceduralTextures` e condicionam God Rays à qualidade gráfica)*
+- `android/app/src/main/res/drawable*/splash.jpg` *(substituíram os `splash.png` pesados reduzindo `res/` de `16,55 MB` para `1,36 MB`)*
+- `src/store/gameStore.ts`, `src/components/game/HUD.tsx`, `src/components/game/GameEffects.tsx` e `src/app/page.tsx` *(auto-pausa em segundo plano, overlay `LoadingOverlay` via `useProgress` e seletor gráfico `Alta / Leve` persistido em `localStorage`)*
+- `PLAN_V6_OTIMIZACAO_IMAGENS_CODIGO.md` *(novo — Fases 23–26 marcadas como concluídas)*
+
+### Mudanças aplicadas
+- **Fase 23 — Sprites RGBA & Shader Leve:** todas as 7 planilhas restantes receberam alfa real por célula + descontaminação de contorno branco, protegendo brilhos internos de prata/diamante e liberando a GPU móvel das 8 leituras extras do chroma-key.
+- **Fase 24 — Refatoração Limpa:** extraídas ~750 linhas de desenho `CanvasTexture` para `src/utils/proceduralTextures.ts`, mantendo 100% dos `dispose()`.
+- **Fase 25 — Assets & Splashes Otimizados:** `res/` Android enxugado de `16,55 MB` para `1,36 MB`, além de redução de `jungle-bg.jpg`, `explorer-sheet.png` e `croc-sheet.png`.
+- **Fase 26 — UX & Performance Mobile:** auto-pausa ao minimizar/trocar de aba (`visibilitychange` / `blur`), barra de carregamento real e modo gráfico **Alta / Leve** desativando pós-processamento (*Bloom*/*Vignette*), *God Rays* e metade das partículas ambientais em aparelhos modestos.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.

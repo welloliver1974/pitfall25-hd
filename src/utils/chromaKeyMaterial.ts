@@ -19,7 +19,7 @@ export function createChromaSpriteMaterial(
   const offX = options?.offset?.[0] ?? 0;
   const offY = options?.offset?.[1] ?? 0;
   const fade = options?.fade ?? [0, 0, 0, 0];
-  const useNativeAlpha = options?.useNativeAlpha ?? false;
+  const useNativeAlpha = options?.useNativeAlpha ?? true;
 
   return new THREE.ShaderMaterial({
     transparent: true,
