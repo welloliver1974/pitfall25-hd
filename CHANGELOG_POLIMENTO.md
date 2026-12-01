@@ -478,3 +478,20 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 ### Mudanças aplicadas
 - **Identidade Própria de Publicação:** eliminadas referências à marca original para viabilizar publicação futura em lojas móveis e PC com marca própria (**Jungle Relic 2.5D**).
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` gerados.
+
+---
+
+## 22. Melhorias V12 (Fases 42–44) — Volume Interno, Controles Touch Personalizáveis & Galhos nos Cipós
+
+### Arquivos alterados
+- `src/utils/soundEngine.ts` *(barramentos `masterGain` e `musicGain` com `setMasterVolume()` e `setMusicVolume()` controlando efeitos, ambiente e trilha dentro do jogo)*
+- `src/store/gameStore.ts` *(novos estados persistidos `masterVolume`, `musicVolume` e `mobileControlsConfig`: opacidade, tamanho, altura, margem lateral e inversão de lados)*
+- `src/components/game/MobileControls.tsx` *(aplicação dinâmica de opacidade, escala compensada no knob, altura da base, margem lateral e inversão canhoto/destro em tempo real)*
+- `src/components/game/HUD.tsx` *(botão `Config` no Menu e na Pausa abrindo modal responsivo com sliders de Volume Geral/Música e personalização dos controles touch)*
+- `src/utils/proceduralTextures.ts` & `src/components/game/Obstacles.tsx` *(novo `createVineBranchTexture()` com casca, musgo, folhas de copa e nó de fixação posicionado no `anchor` fixo de cada cipó, com `dispose()` completo)*
+
+### Mudanças aplicadas
+- **Fase 42 — Volume Interno do Jogo:** controle independente de Volume Geral (`0%–100%`) e Volume da Música (`0%–100%`) salvo no `localStorage`, sem depender do volume físico do celular/PC.
+- **Fase 43 — Controles Touch Sob Medida:** ajustes ao vivo de Opacidade (`30%–100%`), Tamanho (`75%–130%`), Altura da base (`0–80px`), Margem lateral (`0–64px`), Inverter Lados (canhoto/destro) e botão Restaurar Padrão.
+- **Fase 44 — Cipós Presos em Galhos Reais:** cada cipó agora sai de um nó amarrado em um galho espesso com copa e folhas no topo (alternando lado esquerdo/direito para naturalidade).
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.

@@ -1036,3 +1036,144 @@ export function createSecretWallTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+export function createVineBranchTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Folhagem de copa atrás do galho (esquerda/topo até o centro x=192)
+    const leafClusters = [
+      [56, 36, 44, '#14532d'],
+      [112, 42, 42, '#166534'],
+      [168, 48, 38, '#15803d'],
+      [226, 44, 34, '#166534'],
+      [88, 68, 34, '#1e7e34'],
+      [148, 72, 32, '#228b22'],
+      [204, 70, 28, '#166534'],
+      [42, 62, 36, '#0f3d21'],
+      [248, 62, 26, '#14532d'],
+    ];
+    for (const [cx, cy, r, col] of leafClusters) {
+      ctx.fillStyle = col as string;
+      ctx.beginPath();
+      ctx.arc(cx as number, cy as number, r as number, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Luz dourada filtrada pela copa
+    const canopyGrad = ctx.createRadialGradient(178, 52, 8, 178, 52, 95);
+    canopyGrad.addColorStop(0, 'rgba(163, 230, 53, 0.34)');
+    canopyGrad.addColorStop(1, 'rgba(20, 83, 45, 0)');
+    ctx.fillStyle = canopyGrad;
+    ctx.beginPath();
+    ctx.arc(178, 52, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Galho principal de madeira espessa vindo da borda até além do ponto do cipó (x=192, y=134)
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#2d1a0b';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.moveTo(0, 52);
+    ctx.quadraticCurveTo(96, 108, 192, 128);
+    ctx.quadraticCurveTo(234, 134, 268, 118);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#5c381a';
+    ctx.lineWidth = 26;
+    ctx.beginPath();
+    ctx.moveTo(0, 52);
+    ctx.quadraticCurveTo(96, 108, 192, 128);
+    ctx.quadraticCurveTo(234, 134, 268, 118);
+    ctx.stroke();
+
+    // Brilho dourado superior do galho
+    ctx.strokeStyle = '#8b5a2b';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(8, 43);
+    ctx.quadraticCurveTo(98, 98, 192, 118);
+    ctx.quadraticCurveTo(230, 124, 264, 110);
+    ctx.stroke();
+
+    // Galho secundário bifurcando para cima
+    ctx.strokeStyle = '#4a2c13';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(106, 102);
+    ctx.quadraticCurveTo(136, 70, 166, 44);
+    ctx.stroke();
+
+    // Estrias de casca + musgo no galho
+    ctx.strokeStyle = '#361f0d';
+    ctx.lineWidth = 2.5;
+    for (let k = 0; k < 5; k++) {
+      const sx = 24 + k * 38;
+      const sy = 56 + k * 14;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 22, sy + 6);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#4d7c0f';
+    ctx.beginPath();
+    ctx.ellipse(98, 94, 18, 6, 0.35, 0, Math.PI * 2);
+    ctx.ellipse(158, 114, 15, 5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Folhas pendentes detalhadas
+    const leaves = [
+      [16, 86, 0.6],
+      [62, 92, 0.8],
+      [130, 62, -0.4],
+      [226, 98, 0.5],
+      [268, 108, 0.25],
+      [198, 78, -0.3],
+    ];
+    for (const [lx, ly, rot] of leaves) {
+      ctx.save();
+      ctx.translate(lx as number, ly as number);
+      ctx.rotate(rot as number);
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(12, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Nó e laço do cipó amarrado exatamente em (192, 134)
+    ctx.strokeStyle = '#1a4d1e';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.ellipse(192, 128, 10, 15, 0.1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#3f8f29';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.ellipse(192, 128, 10, 15, 0.1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#65a30d';
+    ctx.beginPath();
+    ctx.arc(192, 136, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

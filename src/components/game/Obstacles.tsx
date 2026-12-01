@@ -21,6 +21,7 @@ import {
   createSecretWallTexture,
   createStaticLogMossTexture,
   createTotemTexture,
+  createVineBranchTexture,
   createWoodSignTexture,
 } from '@/utils/proceduralTextures';
 import { getContactShadowTexture } from '@/utils/shadowTexture';
@@ -226,6 +227,7 @@ export const Obstacles: React.FC = () => {
     }),
     []
   );
+  const vineBranchTex = useMemo(() => createVineBranchTexture(), []);
 
   useEffect(() => {
     return () => {
@@ -258,6 +260,7 @@ export const Obstacles: React.FC = () => {
       secretWallTex.dispose();
       balloonTex.dispose();
       woodSignTextures.forEach((t) => t.dispose());
+      vineBranchTex.dispose();
       Object.values(powerUpTextures).forEach((t) => t.dispose());
       Object.values(bossTextures).forEach((t) => t.dispose());
     };
@@ -283,6 +286,7 @@ export const Obstacles: React.FC = () => {
     secretWallTex,
     balloonTex,
     woodSignTextures,
+    vineBranchTex,
     powerUpTextures,
     bossTextures,
   ]);
@@ -598,9 +602,13 @@ export const Obstacles: React.FC = () => {
 
   return (
     <group>
-      {/* Cipós Tropicais Pintados HD com Folhas */}
+      {/* Cipós Tropicais Pintados HD com Galho & Copa Fixos no Topo */}
       {level.vines.map((vine, i) => (
         <group key={vine.id} position={vine.anchor}>
+          <mesh position={[0, 0.34, 0.02]} scale={[i % 2 === 0 ? 1 : -1, 1, 1]}>
+            <planeGeometry args={[3.4, 1.7]} />
+            <meshBasicMaterial map={vineBranchTex} transparent depthWrite={false} />
+          </mesh>
           <group
             ref={(el) => {
               vineRefs.current[i] = el;

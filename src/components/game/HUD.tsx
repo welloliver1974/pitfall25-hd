@@ -27,6 +27,7 @@ import {
   Award,
   CheckCircle2,
   X,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   ACHIEVEMENT_LABELS,
@@ -122,6 +123,9 @@ export const HUD: React.FC = () => {
   const mobileControlStyle = useGameStore((s) => s.mobileControlStyle);
   const isMuted = useGameStore((s) => s.isMuted);
   const musicMuted = useGameStore((s) => s.musicMuted);
+  const masterVolume = useGameStore((s) => s.masterVolume);
+  const musicVolume = useGameStore((s) => s.musicVolume);
+  const mobileControlsConfig = useGameStore((s) => s.mobileControlsConfig);
   const lastRank = useGameStore((s) => s.lastRank);
   const leaderboard = useGameStore((s) => s.leaderboard);
   const setGameMode = useGameStore((s) => s.setGameMode);
@@ -135,6 +139,10 @@ export const HUD: React.FC = () => {
   const pauseGame = useGameStore((s) => s.pauseGame);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const toggleMusicMute = useGameStore((s) => s.toggleMusicMute);
+  const setMasterVolume = useGameStore((s) => s.setMasterVolume);
+  const setMusicVolume = useGameStore((s) => s.setMusicVolume);
+  const updateMobileControlsConfig = useGameStore((s) => s.updateMobileControlsConfig);
+  const resetMobileControlsConfig = useGameStore((s) => s.resetMobileControlsConfig);
   const toggleGraphicsQuality = useGameStore((s) => s.toggleGraphicsQuality);
   const toggleMobileControlStyle = useGameStore((s) => s.toggleMobileControlStyle);
 
@@ -147,6 +155,7 @@ export const HUD: React.FC = () => {
   const lastClockTickSecRef = useRef<number>(-1);
   const [showStageBanner, setShowStageBanner] = useState(false);
   const [showAchievementsModal, setShowAchievementsModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   const resetSignal = useGameStore((s) => s.resetSignal);
 
@@ -202,6 +211,14 @@ export const HUD: React.FC = () => {
   useEffect(() => {
     soundEngine.setMusicMuted(musicMuted);
   }, [musicMuted]);
+
+  useEffect(() => {
+    soundEngine.setMasterVolume(masterVolume);
+  }, [masterVolume]);
+
+  useEffect(() => {
+    soundEngine.setMusicVolume(musicVolume);
+  }, [musicVolume]);
 
   useEffect(() => {
     if (status === 'victory') {
@@ -269,6 +286,7 @@ export const HUD: React.FC = () => {
 
   const handleStart = () => {
     setShowAchievementsModal(false);
+    setShowSettingsModal(false);
     soundEngine.startAmbience();
     soundEngine.playStartFanfare();
     startGame();
@@ -603,7 +621,7 @@ export const HUD: React.FC = () => {
       {status !== 'playing' && (
         <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-black/35 p-2 sm:p-4">
           <div
-            className={`max-h-[92dvh] w-full overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/92 p-5 text-center shadow-2xl backdrop-blur-lg sm:p-6 [@media(max-height:520px)]:p-3 ${
+            className={`relative max-h-[92dvh] w-full overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/92 p-5 text-center shadow-2xl backdrop-blur-lg sm:p-6 [@media(max-height:520px)]:p-3 ${
               status === 'menu'
                 ? 'max-w-lg [@media(max-height:520px)]:max-w-2xl'
                 : 'max-w-md [@media(max-height:520px)]:max-w-lg'
@@ -611,6 +629,15 @@ export const HUD: React.FC = () => {
           >
             {status === 'menu' && (
               <div className="grid grid-cols-1 [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsModal(true)}
+                  className="absolute right-3 top-3 flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold text-zinc-200 transition hover:bg-white/20"
+                  title="Configurações de Volume e Controles Touch"
+                >
+                  <SlidersHorizontal className="h-3 w-3 text-amber-300" />
+                  <span>Config</span>
+                </button>
                 <div>
                   <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40 [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8">
                     <Compass className="h-6 w-6 [@media(max-height:520px)]:h-4 [@media(max-height:520px)]:w-4" />
@@ -815,20 +842,28 @@ export const HUD: React.FC = () => {
                     : `Fase ${level.id} (${level.name}) · Tesouros: ${collectedCount}/${level.requiredTreasures}`}
                 </p>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 [@media(max-height:520px)]:mt-2">
+                <div className="mt-3 grid grid-cols-3 gap-1.5 [@media(max-height:520px)]:mt-2">
                   <button
                     type="button"
                     onClick={toggleMobileControlStyle}
-                    className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25"
+                    className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2 py-1.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25"
                   >
-                    Controle: {controlLabel}
+                    {controlLabel}
                   </button>
                   <button
                     type="button"
                     onClick={toggleGraphicsQuality}
-                    className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                    className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2 py-1.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
                   >
-                    Gráficos: {graphicsQuality === 'high' ? 'Alta' : 'Leve'}
+                    Gráf: {graphicsQuality === 'high' ? 'Alta' : 'Leve'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsModal(true)}
+                    className="flex items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 py-1.5 text-[10px] font-bold text-zinc-100 transition hover:bg-white/20"
+                  >
+                    <SlidersHorizontal className="h-3 w-3 text-amber-300" />
+                    <span>Config</span>
                   </button>
                 </div>
                 <p className="mt-2 text-[10px] text-zinc-400">
@@ -1062,6 +1097,220 @@ export const HUD: React.FC = () => {
             <div className="mt-3 rounded-xl border border-amber-500/25 bg-black/50 px-3 py-2 text-center text-[11px] text-zinc-300">
               <span className="font-bold text-amber-300">Trajes:</span> Clássico (0) · Noturno (2) ·
               Dourado (4 conquistas)
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Configurações: Volume Interno & Controles Touch */}
+      {showSettingsModal && (status === 'menu' || status === 'paused') && (
+        <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-2.5 backdrop-blur-sm">
+          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/95 p-4 text-left shadow-2xl [@media(max-height:520px)]:p-3">
+            <div className="mb-3 flex items-center justify-between border-b border-amber-500/20 pb-2 [@media(max-height:520px)]:mb-2">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-amber-400" />
+                <h2 className="text-sm font-black uppercase tracking-wider text-amber-400 sm:text-base">
+                  Configurações de Áudio e Controles
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(false)}
+                className="rounded-lg bg-white/10 p-1.5 text-zinc-200 transition hover:bg-white/20"
+                aria-label="Fechar configurações"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [@media(max-height:520px)]:grid-cols-2">
+              {/* Coluna 1: Volume Interno + Estilo */}
+              <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/40 p-3 [@media(max-height:520px)]:space-y-2 [@media(max-height:520px)]:p-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                  Volume Interno do Jogo
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs text-zinc-200">
+                    <span>Volume Geral</span>
+                    <span className="font-bold text-amber-300">
+                      {Math.round(masterVolume * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(masterVolume * 100)}
+                    onChange={(e) => setMasterVolume(Number(e.target.value) / 100)}
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs text-zinc-200">
+                    <span>Volume da Música</span>
+                    <span className="font-bold text-amber-300">
+                      {Math.round(musicVolume * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(musicVolume * 100)}
+                    onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div className="border-t border-white/10 pt-2">
+                  <div className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
+                    Tipo de Controle Touch
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        ['joystick', 'Joystick'],
+                        ['dpad', 'D-Pad'],
+                        ['arrows', 'Setas'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          if (mobileControlStyle !== key) {
+                            useGameStore.setState({ mobileControlStyle: key });
+                            if (typeof window !== 'undefined') {
+                              localStorage.setItem('pitfall_mobile_control_style', key);
+                            }
+                          }
+                        }}
+                        className={`rounded-lg border py-1 text-[11px] font-bold transition ${
+                          mobileControlStyle === key
+                            ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                            : 'border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Coluna 2: Opacidade, Tamanho e Posição */}
+              <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3 [@media(max-height:520px)]:space-y-1.5 [@media(max-height:520px)]:p-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                  Aparência e Posição Touch
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                    <span>Opacidade</span>
+                    <span className="font-bold text-amber-300">
+                      {Math.round(mobileControlsConfig.opacity * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={30}
+                    max={100}
+                    step={5}
+                    value={Math.round(mobileControlsConfig.opacity * 100)}
+                    onChange={(e) =>
+                      updateMobileControlsConfig({ opacity: Number(e.target.value) / 100 })
+                    }
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                    <span>Tamanho</span>
+                    <span className="font-bold text-amber-300">
+                      {Math.round(mobileControlsConfig.scale * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={75}
+                    max={130}
+                    step={5}
+                    value={Math.round(mobileControlsConfig.scale * 100)}
+                    onChange={(e) =>
+                      updateMobileControlsConfig({ scale: Number(e.target.value) / 100 })
+                    }
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                    <span>Altura (da base)</span>
+                    <span className="font-bold text-amber-300">
+                      {mobileControlsConfig.bottomOffset}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={80}
+                    step={4}
+                    value={mobileControlsConfig.bottomOffset}
+                    onChange={(e) =>
+                      updateMobileControlsConfig({ bottomOffset: Number(e.target.value) })
+                    }
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
+                    <span>Margem Lateral</span>
+                    <span className="font-bold text-amber-300">
+                      {mobileControlsConfig.sideOffset}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={64}
+                    step={4}
+                    value={mobileControlsConfig.sideOffset}
+                    onChange={(e) =>
+                      updateMobileControlsConfig({ sideOffset: Number(e.target.value) })
+                    }
+                    className="h-2 w-full cursor-pointer accent-amber-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateMobileControlsConfig({ swapSides: !mobileControlsConfig.swapSides })
+                    }
+                    className={`flex-1 rounded-lg border py-1 text-[11px] font-bold transition ${
+                      mobileControlsConfig.swapSides
+                        ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                        : 'border-white/15 bg-white/5 text-zinc-300'
+                    }`}
+                  >
+                    Inverter Lados: {mobileControlsConfig.swapSides ? 'Sim' : 'Não'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetMobileControlsConfig}
+                    className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-zinc-300 transition hover:bg-white/15"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Padrão
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

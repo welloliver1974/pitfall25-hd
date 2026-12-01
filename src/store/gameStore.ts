@@ -83,6 +83,22 @@ export interface MobileInputState {
   jump: boolean;
 }
 
+export interface MobileControlsConfig {
+  opacity: number;
+  scale: number;
+  bottomOffset: number;
+  sideOffset: number;
+  swapSides: boolean;
+}
+
+export const DEFAULT_MOBILE_CONTROLS_CONFIG: MobileControlsConfig = {
+  opacity: 0.85,
+  scale: 1.0,
+  bottomOffset: 12,
+  sideOffset: 12,
+  swapSides: false,
+};
+
 function toTreasures(level: LevelDefinition): TreasureItem[] {
   return level.treasures.map((t) => ({ ...t, collected: false }));
 }
@@ -156,6 +172,9 @@ interface GameState {
   mobileControlStyle: MobileControlStyle;
   isMuted: boolean;
   musicMuted: boolean;
+  masterVolume: number;
+  musicVolume: number;
+  mobileControlsConfig: MobileControlsConfig;
   shakeIntensity: number;
   invulnerableTimer: number;
   mobileInput: MobileInputState;
@@ -173,6 +192,10 @@ interface GameState {
   pauseGame: () => void;
   toggleMute: () => void;
   toggleMusicMute: () => void;
+  setMasterVolume: (vol: number) => void;
+  setMusicVolume: (vol: number) => void;
+  updateMobileControlsConfig: (partial: Partial<MobileControlsConfig>) => void;
+  resetMobileControlsConfig: () => void;
   toggleGraphicsQuality: () => void;
   toggleMobileControlStyle: () => void;
   tickTimer: (delta: number) => void;
@@ -228,6 +251,9 @@ export const useGameStore = create<GameState>((set) => ({
   mobileControlStyle: 'joystick',
   isMuted: false,
   musicMuted: false,
+  masterVolume: 0.85,
+  musicVolume: 0.75,
+  mobileControlsConfig: DEFAULT_MOBILE_CONTROLS_CONFIG,
   shakeIntensity: 0,
   invulnerableTimer: 0,
   mobileInput: { left: false, right: false, up: false, down: false, jump: false },
@@ -373,6 +399,57 @@ export const useGameStore = create<GameState>((set) => ({
           ? savedControlStyle
           : 'joystick';
 
+      let masterVolume = state.masterVolume;
+      let musicVolume = state.musicVolume;
+      try {
+        const rawAudio = localStorage.getItem('pitfall_audio_cfg');
+        if (rawAudio) {
+          const audioCfg = JSON.parse(rawAudio);
+          if (typeof audioCfg?.masterVolume === 'number' && Number.isFinite(audioCfg.masterVolume)) {
+            masterVolume = Math.max(0, Math.min(1, audioCfg.masterVolume));
+          }
+          if (typeof audioCfg?.musicVolume === 'number' && Number.isFinite(audioCfg.musicVolume)) {
+            musicVolume = Math.max(0, Math.min(1, audioCfg.musicVolume));
+          }
+        }
+      } catch {
+        // Ignora config de áudio corrompida
+      }
+
+      let mobileControlsConfig: MobileControlsConfig = state.mobileControlsConfig;
+      try {
+        const rawCtrl = localStorage.getItem('pitfall_mobile_controls_cfg');
+        if (rawCtrl) {
+          const parsed = JSON.parse(rawCtrl);
+          if (parsed && typeof parsed === 'object') {
+            mobileControlsConfig = {
+              opacity:
+                typeof parsed.opacity === 'number'
+                  ? Math.max(0.3, Math.min(1, parsed.opacity))
+                  : DEFAULT_MOBILE_CONTROLS_CONFIG.opacity,
+              scale:
+                typeof parsed.scale === 'number'
+                  ? Math.max(0.75, Math.min(1.3, parsed.scale))
+                  : DEFAULT_MOBILE_CONTROLS_CONFIG.scale,
+              bottomOffset:
+                typeof parsed.bottomOffset === 'number'
+                  ? Math.max(0, Math.min(80, parsed.bottomOffset))
+                  : DEFAULT_MOBILE_CONTROLS_CONFIG.bottomOffset,
+              sideOffset:
+                typeof parsed.sideOffset === 'number'
+                  ? Math.max(0, Math.min(64, parsed.sideOffset))
+                  : DEFAULT_MOBILE_CONTROLS_CONFIG.sideOffset,
+              swapSides:
+                typeof parsed.swapSides === 'boolean'
+                  ? parsed.swapSides
+                  : DEFAULT_MOBILE_CONTROLS_CONFIG.swapSides,
+            };
+          }
+        }
+      } catch {
+        // Ignora config de controles corrompida
+      }
+
       return {
         highScore: Number.isFinite(saved) && saved > state.highScore ? saved : state.highScore,
         unlockedLevel: Number.isFinite(savedUnlocked)
@@ -386,6 +463,9 @@ export const useGameStore = create<GameState>((set) => ({
         selectedSkin,
         graphicsQuality,
         mobileControlStyle,
+        masterVolume,
+        musicVolume,
+        mobileControlsConfig,
       };
     }),
 
@@ -402,6 +482,53 @@ export const useGameStore = create<GameState>((set) => ({
   toggleMute: () => set((state) => ({ isMuted: !state.isMuted })),
 
   toggleMusicMute: () => set((state) => ({ musicMuted: !state.musicMuted })),
+
+  setMasterVolume: (vol) =>
+    set((state) => {
+      const next = Math.max(0, Math.min(1, vol));
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          'pitfall_audio_cfg',
+          JSON.stringify({ masterVolume: next, musicVolume: state.musicVolume })
+        );
+      }
+      return { masterVolume: next };
+    }),
+
+  setMusicVolume: (vol) =>
+    set((state) => {
+      const next = Math.max(0, Math.min(1, vol));
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          'pitfall_audio_cfg',
+          JSON.stringify({ masterVolume: state.masterVolume, musicVolume: next })
+        );
+      }
+      return { musicVolume: next };
+    }),
+
+  updateMobileControlsConfig: (partial) =>
+    set((state) => {
+      const next: MobileControlsConfig = {
+        ...state.mobileControlsConfig,
+        ...partial,
+      };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pitfall_mobile_controls_cfg', JSON.stringify(next));
+      }
+      return { mobileControlsConfig: next };
+    }),
+
+  resetMobileControlsConfig: () =>
+    set(() => {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          'pitfall_mobile_controls_cfg',
+          JSON.stringify(DEFAULT_MOBILE_CONTROLS_CONFIG)
+        );
+      }
+      return { mobileControlsConfig: DEFAULT_MOBILE_CONTROLS_CONFIG };
+    }),
 
   toggleGraphicsQuality: () =>
     set((state) => {
