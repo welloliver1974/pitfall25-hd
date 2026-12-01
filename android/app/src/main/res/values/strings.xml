@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Pitfall 2.5D HD</string>
-    <string name="title_activity_main">Pitfall 2.5D HD</string>
-    <string name="package_name">com.pitfall25d.hd</string>
-    <string name="custom_url_scheme">com.pitfall25d.hd</string>
+    <string name="app_name">Jungle Relic 2.5D</string>
+    <string name="title_activity_main">Jungle Relic 2.5D</string>
+    <string name="package_name">com.junglerelic.hd</string>
+    <string name="custom_url_scheme">com.junglerelic.hd</string>
 </resources>

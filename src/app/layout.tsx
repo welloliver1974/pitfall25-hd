@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Pitfall! 2.5D HD - Jungle Adventure',
-  description: 'Remake moderno em 2.5D com arte ilustrada em camadas.',
+  title: 'Jungle Relic 2.5D - Mayan Adventure',
+  description: 'Aventura 2.5D na selva e cavernas maias com arte ilustrada em camadas.',
 };
 
 export const viewport: Viewport = {

@@ -617,7 +617,7 @@ export const HUD: React.FC = () => {
                   </div>
 
                   <h1 className="mb-1 text-2xl font-black tracking-wide text-amber-400 sm:text-3xl [@media(max-height:520px)]:text-lg">
-                    PITFALL! 2.5D HD
+                    JUNGLE RELIC 2.5D
                   </h1>
                   <p className="mb-3 text-xs text-zinc-300 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:text-[10px]">
                     {gameMode === 'endless'

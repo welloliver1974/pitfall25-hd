@@ -463,3 +463,18 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 40 — Controles Mobile + D-Pad:** `Setas` deslizáveis entre esquerda/direita sem tirar o dedo, `Joystick` mais fluido para slide/escadas e nova 3ª opção **D-Pad** em cruz clássica 4-vias.
 - **Fase 41 — Acabamento V1.0:** modal explicativo de Conquistas/Trajes, alternância de controle e gráfico direto no Pausa e celebração especial ao concluir a Fase 4 com atalhos para Infinito e Tempestade.
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 21. Rebranding Oficial — **Jungle Relic 2.5D** (`com.junglerelic.hd`)
+
+### Arquivos criados/alterados
+- `package.json`, `src/app/layout.tsx`, `src/app/page.tsx` e `src/components/game/HUD.tsx` *(título e identidade visual atualizados para **Jungle Relic 2.5D**)*
+- `capacitor.config.json`, `android/app/build.gradle`, `android/app/src/main/res/values/strings.xml` e `android/app/src/main/java/com/junglerelic/hd/MainActivity.java` *(pacote/applicationId migrado para `com.junglerelic.hd` removendo `com.pitfall25d.hd`)*
+- `src-tauri/tauri.conf.json` *(`productName`, `identifier` `com.junglerelic.hd` e título da janela atualizados)*
+- `public/assets/app-icon.png` & `public/assets/splash-master.png` *(novo ícone oficial limpo sem texto + splash cinematográfico **JUNGLE RELIC 2.5D**, com regeneração dos ícones Web/Tauri/Android e splashes Android)*
+- `dist-builds/Jungle-Relic-25D.apk` & `dist-builds/Jungle-Relic-25D.exe` *(novos builds portáteis substituindo os antigos `Pitfall-25D-HD.*`)*
+
+### Mudanças aplicadas
+- **Identidade Própria de Publicação:** eliminadas referências à marca original para viabilizar publicação futura em lojas móveis e PC com marca própria (**Jungle Relic 2.5D**).
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` gerados.

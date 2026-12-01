@@ -1,4 +1,4 @@
-package com.pitfall25d.hd;
+package com.junglerelic.hd;
 
 import android.os.Bundle;
 import androidx.core.view.WindowCompat;

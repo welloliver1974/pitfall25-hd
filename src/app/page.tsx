@@ -18,7 +18,7 @@ function LoadingOverlay() {
   const pct = Math.min(100, Math.round(progress));
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#06100a]/95 text-center backdrop-blur-sm">
-      <div className="mb-2 text-lg font-black tracking-widest text-amber-400">PITFALL! 2.5D HD</div>
+      <div className="mb-2 text-lg font-black tracking-widest text-amber-400">JUNGLE RELIC 2.5D</div>
       <div className="h-2.5 w-52 overflow-hidden rounded-full border border-amber-500/40 bg-black/70">
         <div
           className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150"
@@ -32,7 +32,7 @@ function LoadingOverlay() {
   );
 }
 
-export default function PitfallGamePage() {
+export default function JungleRelicGamePage() {
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
 
   return (
