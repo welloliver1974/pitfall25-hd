@@ -42,6 +42,7 @@ export default function PitfallGamePage() {
       <LoadingOverlay />
 
       <Canvas
+        flat
         shadows
         dpr={graphicsQuality === 'high' ? [1, 1.5] : 1}
         camera={{ position: [4, 2.2, 12.8], fov: 44, near: 0.1, far: 120 }}

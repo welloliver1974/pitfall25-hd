@@ -6,7 +6,7 @@ export type GameMode = 'classic' | 'storm' | 'endless';
 export type RankGrade = 'S' | 'A' | 'B' | 'C';
 export type ExplorerSkin = 'classic' | 'night' | 'golden';
 export type GraphicsQuality = 'high' | 'low';
-export type MobileControlStyle = 'joystick' | 'arrows';
+export type MobileControlStyle = 'joystick' | 'dpad' | 'arrows';
 export type AchievementId =
   | 'first_idol'
   | 'boss_slayer'
@@ -22,6 +22,15 @@ export const ACHIEVEMENT_LABELS: Record<AchievementId, string> = {
   endless_500: '500m no Infinito',
   rank_s: 'Lenda Rank S',
   campaign_clear: 'Campanha Concluída',
+};
+
+export const ACHIEVEMENT_DESCRIPTIONS: Record<AchievementId, string> = {
+  first_idol: 'Encontre o Ídolo Maia escondido em qualquer caverna.',
+  boss_slayer: 'Derrote qualquer Guardião pulando sobre o topo dele.',
+  combo_master: 'Colete 4 tesouros seguidos em sequência (x2.0).',
+  endless_500: 'Alcance 500 metros percorridos no Modo Infinito.',
+  rank_s: 'Conclua uma fase com pontuação ou desempenho Rank S.',
+  campaign_clear: 'Complete a Fase 4 (Noite da Tempestade) e zere a campanha.',
 };
 
 export const EXPLORER_SKINS: Array<{
@@ -360,7 +369,9 @@ export const useGameStore = create<GameState>((set) => ({
       const graphicsQuality: GraphicsQuality = savedQuality === 'low' ? 'low' : state.graphicsQuality;
       const savedControlStyle = localStorage.getItem('pitfall_mobile_control_style');
       const mobileControlStyle: MobileControlStyle =
-        savedControlStyle === 'arrows' ? 'arrows' : 'joystick';
+        savedControlStyle === 'arrows' || savedControlStyle === 'dpad'
+          ? savedControlStyle
+          : 'joystick';
 
       return {
         highScore: Number.isFinite(saved) && saved > state.highScore ? saved : state.highScore,
@@ -404,7 +415,11 @@ export const useGameStore = create<GameState>((set) => ({
   toggleMobileControlStyle: () =>
     set((state) => {
       const next: MobileControlStyle =
-        state.mobileControlStyle === 'joystick' ? 'arrows' : 'joystick';
+        state.mobileControlStyle === 'joystick'
+          ? 'dpad'
+          : state.mobileControlStyle === 'dpad'
+            ? 'arrows'
+            : 'joystick';
       if (typeof window !== 'undefined') {
         localStorage.setItem('pitfall_mobile_control_style', next);
       }

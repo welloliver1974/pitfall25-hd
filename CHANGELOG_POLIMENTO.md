@@ -446,3 +446,20 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 37 — Balão Vermelho (*Pitfall II*):** 1 balão secreto por fase de campanha que eleva o jogador até um bônus aéreo de `+3000` pontos, podendo soltar a qualquer momento com Pulo.
 - **Fase 38 — Banners, Placas & Tensão Final:** faixa cinematográfica de abertura de fase, 3 placas discretas no início da Fase 1 (`CORRER →`, `↓ ESCADA`, `↑ CIPÓ`) e alerta sonoro/visual nos últimos 30 segundos.
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 20. Polimento Final V10 (Fases 39–41) — Menu Mobile Sem Cortes, Gráfico Leve Claro, D-Pad & Acabamento V1.0
+
+### Arquivos criados/alterados
+- `src/app/page.tsx` *(`flat` no `<Canvas>` ativando `THREE.NoToneMapping` para manter luminosidade idêntica entre modos `Alta` e `Leve`)*
+- `src/store/gameStore.ts` *(`MobileControlStyle` expandido para `'joystick' | 'dpad' | 'arrows'`, ciclo em `toggleMobileControlStyle()` e `ACHIEVEMENT_DESCRIPTIONS`)*
+- `src/components/game/MobileControls.tsx` *(modo `Setas` convertido em faixa contínua deslizável, `Joystick` com zona morta/diagonal inferior ajustada e nova 3ª opção `D-Pad` em Cruz Clássica 4-vias contínua)*
+- `src/components/game/HUD.tsx` *(menu mobile organizado em 2 grades `grid-cols-3` sem cortes nem scroll, botão `🏆 X/6` abrindo modal de Conquistas & Trajes, ajustes rápidos + cola na tela de Pausa e selo **Lenda da Selva** ao zerar a Campanha)*
+- `PLAN_V10_POLIMENTO_FINAL.md` *(novo — marcado como `✅ CONCLUÍDA`)*
+
+### Mudanças aplicadas
+- **Fase 39 — Menu Mobile & Brilho Leve:** o modo `Leve` não escurece mais a cena ao desligar o pós-processamento (`flat`), e todos os botões de Trajes, Controle, Gráficos e Conquistas cabem 100% no menu paisagem do celular.
+- **Fase 40 — Controles Mobile + D-Pad:** `Setas` deslizáveis entre esquerda/direita sem tirar o dedo, `Joystick` mais fluido para slide/escadas e nova 3ª opção **D-Pad** em cruz clássica 4-vias.
+- **Fase 41 — Acabamento V1.0:** modal explicativo de Conquistas/Trajes, alternância de controle e gráfico direto no Pausa e celebração especial ao concluir a Fase 4 com atalhos para Infinito e Tempestade.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
