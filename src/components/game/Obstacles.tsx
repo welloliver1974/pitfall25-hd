@@ -809,8 +809,8 @@ export const Obstacles: React.FC = () => {
           { x: 14.5, tex: woodSignTextures[1] },
           { x: 49.0, tex: woodSignTextures[2] },
         ].map((sg, idx) => (
-          <mesh key={`sign-${idx}`} position={[sg.x, 0.52, -0.32]}>
-            <planeGeometry args={[1.25, 0.94]} />
+          <mesh key={`sign-${idx}`} position={[sg.x, 0.58, 0.08]}>
+            <planeGeometry args={[1.32, 0.99]} />
             <meshBasicMaterial map={sg.tex} transparent depthWrite={false} />
           </mesh>
         ))}
