@@ -262,8 +262,8 @@ function buildCaveWallsAndFloors(segments: CaveSegmentConfig[], prefix: string):
     const w = seg.endX - seg.startX;
     const cx = (seg.startX + seg.endX) / 2;
     out.push({ id: `${prefix}-cf-${idx}`, x: cx, y: -5.1, w, h: 2.0, type: 'cave-floor' });
-    out.push({ id: `${prefix}-cwl-${idx}`, x: seg.startX + 0.5, y: -2.1, w: 1.2, h: 4.3, type: 'cave-wall' });
-    out.push({ id: `${prefix}-cwr-${idx}`, x: seg.endX - 0.5, y: -2.1, w: 1.4, h: 4.3, type: 'cave-wall' });
+    out.push({ id: `${prefix}-cwl-${idx}`, x: seg.startX + 0.5, y: -2.35, w: 1.2, h: 3.6, type: 'cave-wall' });
+    out.push({ id: `${prefix}-cwr-${idx}`, x: seg.endX - 0.5, y: -2.35, w: 1.4, h: 3.6, type: 'cave-wall' });
   });
   return out;
 }

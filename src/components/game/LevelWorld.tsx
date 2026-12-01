@@ -464,7 +464,7 @@ export const LevelWorld: React.FC = () => {
           position={[wall.x, wall.y - 0.1, 0.16]}
           material={caveWallMaterial}
         >
-          <planeGeometry args={[2.3, 4.5]} />
+          <planeGeometry args={[2.3, 4.0]} />
         </mesh>
       ))}
 

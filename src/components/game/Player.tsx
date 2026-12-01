@@ -671,6 +671,7 @@ export const Player: React.FC = () => {
 
               if (p.type === 'cave-wall') {
                 if (
+                  pos.current.y < -0.45 &&
                   Math.abs(pos.current.x - p.x) < halfW + 0.32 &&
                   pos.current.y < topY &&
                   pos.current.y + 1.4 > botY
