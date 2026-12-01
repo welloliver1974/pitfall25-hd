@@ -424,3 +424,25 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 32 — Câmera, Cipó & Multi-touch:** câmera antecipa o olhar suavemente sem tranco, salto do cipó garante impulso mínimo na direção escolhida, e Joystick + botões da direita não se anulam.
 - **Fase 33 — VRAM & Bateria Mobile:** sem clonagem extra de texturas nos shaders e suspensão imediata do `AudioContext` em segundo plano.
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 19. Remake Moderno V9 (Fases 35–38) — Tronco 3D Compacto, Haptics, Deslizamento, Balão *Pitfall II* & Banners
+
+### Arquivos criados/alterados
+- `src/utils/haptics.ts` *(novo — wrapper `triggerHaptic()` com `navigator.vibrate` respeitando o estado de mudo)*
+- `src/utils/proceduralTextures.ts` *(novas fábricas `createLogBarkTexture()`, `createBalloonTexture()` e `createWoodSignTexture()`)*
+- `src/utils/vfxBus.ts` *(`BalloonState` e `balloonStates` para sincronizar elevação e coleta dos balões sem render extra)*
+- `src/utils/soundEngine.ts` *(novo `playClockTick()` para os últimos 30 segundos do relógio)*
+- `src/components/game/levelData.ts` *(`BalloonConfig` / `balloons` com 1 balão secreto por fase da campanha elevando até bônus `+3000`)*
+- `src/components/game/Obstacles.tsx` *(troncos rolantes convertidos em cilindros 3D compactos em perspectiva 2.5D girando 360° no eixo local, balão vermelho + orbe bônus e 3 placas de madeira na Fase 1 com `dispose()` completo)*
+- `src/components/game/Player.tsx` *(deslizamento rápido ao apertar Baixo em corrida com hitbox baixa e poeira, agarre/elevação no balão vermelho estilo *Pitfall II* e pulsos táteis em coletas, danos, chefes e paredes secretas)*
+- `src/components/game/HUD.tsx` *(banner animado de entrada de fase e relógio pulsante vermelho/âmbar com tique-taque nos últimos 30s)*
+- `PLAN_V9_REMAKE_MODERNO.md` *(novo — marcado como `✅ CONCLUÍDA`)*
+
+### Mudanças aplicadas
+- **Fase 35 — Tronco Rolante 3D Compacto:** substituído o sprite grande e chapado por cilindro 3D compacto (`radius 0.31`, `length 1.15`) inclinado em 2.5D, com casca nas laterais, anéis de corte nas pontas e giro 360° contínuo no eixo próprio.
+- **Fase 36 — Haptics & Slide:** feedback tátil em ações importantes no mobile (desativado quando mutado) e deslizamento rápido de `0,34s` para passar sob perigos ou ganhar ritmo.
+- **Fase 37 — Balão Vermelho (*Pitfall II*):** 1 balão secreto por fase de campanha que eleva o jogador até um bônus aéreo de `+3000` pontos, podendo soltar a qualquer momento com Pulo.
+- **Fase 38 — Banners, Placas & Tensão Final:** faixa cinematográfica de abertura de fase, 3 placas discretas no início da Fase 1 (`CORRER →`, `↓ ESCADA`, `↑ CIPÓ`) e alerta sonoro/visual nos últimos 30 segundos.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.

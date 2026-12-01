@@ -141,6 +141,15 @@ export interface SecretWallConfig {
   bonus: number;
 }
 
+export interface BalloonConfig {
+  id: string;
+  x: number;
+  startY: number;
+  peakY: number;
+  bonusY: number;
+  bonusPoints: number;
+}
+
 export interface BossConfig {
   id: string;
   name: string;
@@ -193,6 +202,7 @@ export interface LevelDefinition {
   tarPits: TarPitConfig[];
   quicksands?: QuicksandConfig[];
   secretWalls?: SecretWallConfig[];
+  balloons?: BalloonConfig[];
   scorpions: ScorpionConfig[];
   bats: BatConfig[];
   staticTraps: StaticTrapConfig[];
@@ -360,6 +370,9 @@ const LEVEL_1: LevelDefinition = {
   secretWalls: [
     { id: 'l1-sec1', x: 214, y: -3.2, bonus: 5000 },
   ],
+  balloons: [
+    { id: 'l1-bal1', x: 100, startY: 1.8, peakY: 5.2, bonusY: 5.4, bonusPoints: 3000 },
+  ],
   staticTraps: [
     { id: 'l1-trap1', x: 34, y: 0.45, kind: 'snake' },
     { id: 'l1-trap2', x: 104, y: 0.45, kind: 'fire' },
@@ -516,6 +529,9 @@ const LEVEL_2: LevelDefinition = {
   ],
   secretWalls: [
     { id: 'l2-sec1', x: 122, y: -3.2, bonus: 5000 },
+  ],
+  balloons: [
+    { id: 'l2-bal1', x: 168, startY: 1.8, peakY: 5.2, bonusY: 5.4, bonusPoints: 3000 },
   ],
   staticTraps: [
     { id: 'l2-trap1', x: 33, y: 0.45, kind: 'snake' },
@@ -691,6 +707,9 @@ const LEVEL_3: LevelDefinition = {
   ],
   secretWalls: [
     { id: 'l3-sec1', x: 144, y: -3.2, bonus: 5000 },
+  ],
+  balloons: [
+    { id: 'l3-bal1', x: 196, startY: 1.8, peakY: 5.2, bonusY: 5.4, bonusPoints: 3000 },
   ],
   staticTraps: [
     { id: 'l3-trap1', x: 34, y: 0.45, kind: 'snake' },
@@ -876,6 +895,9 @@ const LEVEL_4: LevelDefinition = {
   ],
   secretWalls: [
     { id: 'l4-sec1', x: 158, y: -3.2, bonus: 5000 },
+  ],
+  balloons: [
+    { id: 'l4-bal1', x: 206, startY: 1.8, peakY: 5.2, bonusY: 5.4, bonusPoints: 3000 },
   ],
   staticTraps: [
     { id: 'l4-trap1', x: 34, y: 0.45, kind: 'snake' },

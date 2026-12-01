@@ -841,6 +841,155 @@ export function createQuicksandTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+export function createLogBarkTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#5c381b';
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Veios longitudinais de casca de madeira envoltos ao redor do cilindro
+    for (let i = 0; i < 28; i++) {
+      const y = (i * 9.3) % 256;
+      const h = 4 + (i % 3) * 2.5;
+      ctx.fillStyle = i % 3 === 0 ? '#3a210e' : i % 2 === 0 ? '#734925' : '#4a2b13';
+      ctx.fillRect(0, y, 256, h);
+    }
+
+    // Rachaduras e nós bem nítidos para destacar o giro 360° da madeira
+    ctx.fillStyle = '#261407';
+    const knots = [
+      { x: 42, y: 28, rx: 14, ry: 8 },
+      { x: 168, y: 84, rx: 18, ry: 9 },
+      { x: 88, y: 146, rx: 15, ry: 7 },
+      { x: 206, y: 208, rx: 16, ry: 8 },
+    ];
+    for (const k of knots) {
+      ctx.beginPath();
+      ctx.ellipse(k.x, k.y, k.rx, k.ry, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Faixas sutis de musgo aderido à casca
+    ctx.fillStyle = 'rgba(84, 152, 46, 0.85)';
+    [
+      { x: 110, y: 42, rx: 28, ry: 10 },
+      { x: 48, y: 188, rx: 32, ry: 11 },
+      { x: 204, y: 122, rx: 24, ry: 9 },
+    ].forEach((m) => {
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y, m.rx, m.ry, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createBalloonTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 160, 256);
+
+    // Corda longa do balão (estilo Pitfall II)
+    ctx.strokeStyle = '#e7d8b1';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(80, 134);
+    ctx.quadraticCurveTo(73, 188, 82, 246);
+    ctx.stroke();
+
+    // Nó na base do balão
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.moveTo(73, 136);
+    ctx.lineTo(87, 136);
+    ctx.lineTo(80, 126);
+    ctx.closePath();
+    ctx.fill();
+
+    // Corpo do balão vermelho vibrante 3D
+    const grad = ctx.createRadialGradient(60, 52, 10, 80, 74, 64);
+    grad.addColorStop(0, '#fecaca');
+    grad.addColorStop(0.28, '#ef4444');
+    grad.addColorStop(0.78, '#b91c1c');
+    grad.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#450a0a';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(80, 72, 54, 58, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Brilho especular oval
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(58, 48, 12, 20, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createWoodSignTexture(label: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 192);
+
+    // Estaca fincada na terra
+    ctx.fillStyle = '#4a2e16';
+    ctx.strokeStyle = '#1f1106';
+    ctx.lineWidth = 4;
+    ctx.fillRect(114, 96, 28, 90);
+    ctx.strokeRect(114, 96, 28, 90);
+
+    // Tábua principal
+    const wood = ctx.createLinearGradient(16, 20, 240, 108);
+    wood.addColorStop(0, '#9a6534');
+    wood.addColorStop(1, '#683f1d');
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.roundRect(14, 22, 228, 86, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pregos nos cantos
+    ctx.fillStyle = '#d6d3d1';
+    [30, 226].forEach((nx) => {
+      [36, 94].forEach((ny) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#1f1106';
+    ctx.strokeText(label, 128, 66);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillText(label, 128, 66);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createSecretWallTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 160;

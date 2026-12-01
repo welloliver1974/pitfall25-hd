@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Volume2,
   VolumeX,
@@ -140,6 +140,32 @@ export const HUD: React.FC = () => {
   const biomeLabelRef = useRef<HTMLSpanElement>(null);
   const logWarningRef = useRef<HTMLDivElement>(null);
   const screenFlashRef = useRef<HTMLDivElement>(null);
+  const lastClockTickSecRef = useRef<number>(-1);
+  const [showStageBanner, setShowStageBanner] = useState(false);
+
+  const resetSignal = useGameStore((s) => s.resetSignal);
+
+  useEffect(() => {
+    if (status !== 'playing') {
+      setShowStageBanner(false);
+      return;
+    }
+    setShowStageBanner(true);
+    const id = setTimeout(() => setShowStageBanner(false), 2600);
+    return () => clearTimeout(id);
+  }, [status, currentLevelId, gameMode, resetSignal]);
+
+  useEffect(() => {
+    if (status !== 'playing' || gameMode === 'endless' || timeRemaining > 30 || timeRemaining <= 0) {
+      lastClockTickSecRef.current = -1;
+      return;
+    }
+    const wholeSec = Math.ceil(timeRemaining);
+    if (wholeSec !== lastClockTickSecRef.current) {
+      lastClockTickSecRef.current = wholeSec;
+      soundEngine.playClockTick();
+    }
+  }, [status, gameMode, timeRemaining]);
 
   useEffect(() => {
     loadHighScore();
@@ -267,6 +293,21 @@ export const HUD: React.FC = () => {
   return (
     <>
       <div ref={screenFlashRef} className="pointer-events-none fixed inset-0 z-10 opacity-0" />
+      {showStageBanner && status === 'playing' && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-20 flex justify-center px-4 [@media(max-height:520px)]:top-14">
+          <div className="rounded-2xl border border-amber-400/50 bg-stone-950/85 px-6 py-2.5 text-center shadow-2xl backdrop-blur-md [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:py-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300/90 [@media(max-height:520px)]:text-[9px]">
+              {gameMode === 'endless' ? 'Modo Infinito' : `Fase ${level.id} de 4`}
+            </div>
+            <div className="text-lg font-black uppercase tracking-wider text-amber-400 sm:text-xl [@media(max-height:520px)]:text-sm">
+              {level.name}
+            </div>
+            <div className="text-[11px] text-zinc-300 [@media(max-height:520px)]:hidden">
+              {level.subtitle}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(0.375rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:p-5">
         {/* Barra Superior de Expedição */}
         <div className="flex flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
@@ -345,7 +386,13 @@ export const HUD: React.FC = () => {
           {/* Relógio + Minimapa Linear Dinâmico */}
           <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-amber-500/40 bg-stone-950/75 px-4 py-2 shadow-lg backdrop-blur-md [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1">
             <div className="flex items-center gap-2 [@media(max-height:520px)]:gap-1">
-              <span className="text-lg font-black tracking-widest text-amber-300 sm:text-xl [@media(max-height:520px)]:text-sm">
+              <span
+                className={`text-lg font-black tracking-widest sm:text-xl [@media(max-height:520px)]:text-sm ${
+                  gameMode !== 'endless' && timeRemaining <= 30 && timeRemaining > 0
+                    ? 'animate-pulse text-rose-400 drop-shadow-[0_0_8px_rgba(244,63,94,0.65)]'
+                    : 'text-amber-300'
+                }`}
+              >
                 {formattedTime}
               </span>
               {status === 'playing' && (

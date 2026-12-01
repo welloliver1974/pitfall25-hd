@@ -32,6 +32,11 @@ export interface CrumbleState {
   timer: number;
 }
 
+export interface BalloonState {
+  y: number;
+  collected: boolean;
+}
+
 let nextTextId = 1;
 
 class VfxBus {
@@ -41,6 +46,7 @@ class VfxBus {
   public incomingLogWarning = false;
   public activeCheckpoints = new Set<number>();
   public brokenSecretWalls = new Set<string>();
+  public balloonStates = new Map<string, BalloonState>();
   public crumblingStates = new Map<string, CrumbleState>();
   public boulderActive = false;
   public boulderX = -100;
@@ -90,6 +96,7 @@ class VfxBus {
     this.incomingLogWarning = false;
     this.activeCheckpoints.clear();
     this.brokenSecretWalls.clear();
+    this.balloonStates.clear();
     this.crumblingStates.clear();
     this.screenFlashIntensity = 0;
     this.boulderActive = false;

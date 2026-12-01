@@ -6,6 +6,7 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { EXPLORER_SKINS, useGameStore } from '@/store/gameStore';
 import { soundEngine } from '@/utils/soundEngine';
+import { triggerHaptic } from '@/utils/haptics';
 import { createChromaSpriteMaterial } from '@/utils/chromaKeyMaterial';
 import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
@@ -89,6 +90,10 @@ export const Player: React.FC = () => {
   const onLadder = useRef<boolean>(false);
   const attachedVineId = useRef<string | null>(null);
   const lastVineId = useRef<string | null>(null);
+  const attachedBalloonId = useRef<string | null>(null);
+  const balloonCooldown = useRef<number>(0);
+  const slideTimer = useRef<number>(0);
+  const slideCooldown = useRef<number>(0);
   const sameVineCooldown = useRef<number>(0);
   const otherVineCooldown = useRef<number>(0);
   const hurtTimer = useRef<number>(0);
@@ -188,6 +193,10 @@ export const Player: React.FC = () => {
     vel.current.set(0, 0, 0);
     attachedVineId.current = null;
     lastVineId.current = null;
+    attachedBalloonId.current = null;
+    balloonCooldown.current = 0;
+    slideTimer.current = 0;
+    slideCooldown.current = 0;
     onLadder.current = false;
     grounded.current = false;
     wasGrounded.current = false;
@@ -308,6 +317,9 @@ export const Player: React.FC = () => {
 
     if (sameVineCooldown.current > 0) sameVineCooldown.current -= dt;
     if (otherVineCooldown.current > 0) otherVineCooldown.current -= dt;
+    if (balloonCooldown.current > 0) balloonCooldown.current -= dt;
+    if (slideTimer.current > 0) slideTimer.current -= dt;
+    if (slideCooldown.current > 0) slideCooldown.current -= dt;
     if (hurtTimer.current > 0) hurtTimer.current -= dt;
     if (coyoteTimer.current > 0) coyoteTimer.current -= dt;
     if (jumpBufferTimer.current > 0) jumpBufferTimer.current -= dt;
@@ -320,8 +332,53 @@ export const Player: React.FC = () => {
 
     let landedOnCroc = false;
 
-    // 1. MODO CIPÓ (com suporte a cipós em cadeia)
-    if (attachedVineId.current) {
+    // Atualiza retorno lento de balões soltos
+    if (level.balloons) {
+      for (const b of level.balloons) {
+        let st = vfxBus.balloonStates.get(b.id);
+        if (!st) {
+          st = { y: b.startY, collected: false };
+          vfxBus.balloonStates.set(b.id, st);
+        }
+        if (attachedBalloonId.current !== b.id && st.y > b.startY) {
+          st.y = Math.max(b.startY, st.y - dt * 1.4);
+        }
+      }
+    }
+
+    // 0. MODO BALÃO VERMELHO (Homenagem a Pitfall II)
+    if (attachedBalloonId.current) {
+      const b = level.balloons?.find((it) => it.id === attachedBalloonId.current);
+      const st = b ? vfxBus.balloonStates.get(b.id) : null;
+      if (b && st) {
+        st.y = Math.min(b.peakY, st.y + dt * 2.5);
+        pos.current.x = THREE.MathUtils.lerp(pos.current.x, b.x + inputX * 0.9, dt * 6);
+        pos.current.y = st.y - 1.35;
+        vel.current.set(0, 0, 0);
+        grounded.current = false;
+
+        if (!st.collected && st.y >= b.peakY - 0.15) {
+          st.collected = true;
+          soundEngine.playIdolPickup();
+          triggerHaptic(35);
+          store.collectSecretBonus(b.bonusPoints);
+          vfxBus.emitScreenFlash('#facc15', 0.25);
+          vfxBus.emitSparkle(b.x, b.bonusY, '#facc15', 22);
+          vfxBus.emitFloatingText(`BALÃO! +${b.bonusPoints}`, '#fde047', b.x, b.bonusY + 0.8);
+        }
+
+        if (jumpBufferTimer.current > 0 || st.y >= b.peakY - 0.05) {
+          const jumpedOff = jumpBufferTimer.current > 0;
+          attachedBalloonId.current = null;
+          balloonCooldown.current = 0.85;
+          jumpBufferTimer.current = 0;
+          vel.current.set(inputX * 5.2, jumpedOff ? 8.2 : 3.2, 0);
+          soundEngine.playJump();
+        }
+      } else {
+        attachedBalloonId.current = null;
+      }
+    } else if (attachedVineId.current) {
       const vine = level.vines.find((v) => v.id === attachedVineId.current);
       if (vine) {
         const angle = Math.sin(t * 2.3 + vine.phaseOffset) * 0.65;
@@ -348,7 +405,21 @@ export const Player: React.FC = () => {
         }
       }
     } else {
-      if (!grounded.current && !moveDown) {
+      if (!grounded.current && !moveDown && balloonCooldown.current <= 0 && level.balloons) {
+        for (const b of level.balloons) {
+          const st = vfxBus.balloonStates.get(b.id);
+          const curY = st ? st.y : b.startY;
+          if (!st?.collected && Math.abs(pos.current.x - b.x) < 0.95 && Math.abs(pos.current.y + 0.65 - (curY - 0.5)) < 1.15) {
+            attachedBalloonId.current = b.id;
+            soundEngine.playPowerUp();
+            triggerHaptic(18);
+            grounded.current = false;
+            break;
+          }
+        }
+      }
+
+      if (!attachedBalloonId.current && !grounded.current && !moveDown) {
         for (const vine of level.vines) {
           const blocked =
             vine.id === lastVineId.current
@@ -489,28 +560,62 @@ export const Player: React.FC = () => {
 
         if (inSlowHazard && pos.current.y < -0.78) {
           soundEngine.playDamage();
+          triggerHaptic([45, 35, 60]);
           vfxBus.emitScreenFlash('#ef4444', 0.32);
           vfxBus.emitFloatingText('AFUNDOU!', '#f43f5e', pos.current.x, 0.85);
           store.damagePlayer(500, true);
         } else {
-          const maxSpeed = isCrouching.current
-            ? 3.2
-            : inSlowHazard
-              ? 2.4
-              : store.speedTimer > 0
-                ? 9.1
-                : 6.8;
-          if (hurtTimer.current <= 0) {
-            if (
-              grounded.current &&
-              inputX !== 0 &&
-              prevInputX.current !== 0 &&
-              inputX !== prevInputX.current &&
-              Math.abs(vel.current.x) > 3.0
-            ) {
-              vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 5, true);
+          // Deslizamento (Slide) ao apertar Baixo correndo rápido
+          if (
+            grounded.current &&
+            moveDown &&
+            Math.abs(vel.current.x) > 4.2 &&
+            slideTimer.current <= 0 &&
+            slideCooldown.current <= 0 &&
+            !inSlowHazard &&
+            hurtTimer.current <= 0
+          ) {
+            slideTimer.current = 0.34;
+            slideCooldown.current = 0.55;
+            vel.current.x = facing.current * 8.4;
+            soundEngine.playFootstep(pos.current.y < -1.5);
+            vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 6, true);
+            triggerHaptic(10);
+          }
+
+          if (slideTimer.current > 0) {
+            isCrouching.current = true;
+            if (dustTimer.current <= 0) {
+              vfxBus.emitDust(pos.current.x - facing.current * 0.25, pos.current.y + 0.04, 2, false);
+              dustTimer.current = 0.09;
             }
-            vel.current.x = THREE.MathUtils.lerp(vel.current.x, inputX * maxSpeed, dt * 14);
+          }
+
+          const maxSpeed =
+            slideTimer.current > 0
+              ? 8.2
+              : isCrouching.current
+                ? 3.2
+                : inSlowHazard
+                  ? 2.4
+                  : store.speedTimer > 0
+                    ? 9.1
+                    : 6.8;
+          if (hurtTimer.current <= 0) {
+            if (slideTimer.current > 0) {
+              vel.current.x = THREE.MathUtils.lerp(vel.current.x, facing.current * maxSpeed, dt * 8);
+            } else {
+              if (
+                grounded.current &&
+                inputX !== 0 &&
+                prevInputX.current !== 0 &&
+                inputX !== prevInputX.current &&
+                Math.abs(vel.current.x) > 3.0
+              ) {
+                vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 5, true);
+              }
+              vel.current.x = THREE.MathUtils.lerp(vel.current.x, inputX * maxSpeed, dt * 14);
+            }
           }
           prevInputX.current = inputX;
 
@@ -631,6 +736,7 @@ export const Player: React.FC = () => {
                   crocBite = true;
                   soundEngine.playCrocSnap();
                   soundEngine.playDamage();
+                  triggerHaptic([45, 35, 60]);
                   vfxBus.emitScreenFlash('#ef4444', 0.32);
                   vfxBus.emitSplash(croc.x + 0.45, croc.y + 0.1, 14);
                   vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.3);
@@ -664,6 +770,7 @@ export const Player: React.FC = () => {
           );
           if ((hazardGap && pos.current.y < -0.82) || pos.current.y < -6.5) {
             soundEngine.playDamage();
+            triggerHaptic([45, 35, 60]);
             vfxBus.emitScreenFlash('#ef4444', 0.32);
             if (hazardGap?.hasWater) {
               soundEngine.playSplash();
@@ -738,6 +845,7 @@ export const Player: React.FC = () => {
       if (store.invulnerableTimer > 0) return;
       if (store.hasShield) {
         soundEngine.playShieldBreak();
+        triggerHaptic(28);
         store.consumeShield();
         vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.9, '#38bdf8', 18);
         vfxBus.emitFloatingText('ESCUDO!', '#38bdf8', pos.current.x, pos.current.y + 1.5);
@@ -746,11 +854,14 @@ export const Player: React.FC = () => {
         return;
       }
       soundEngine.playDamage();
+      triggerHaptic(55);
       vfxBus.emitScreenFlash('#ef4444', 0.32);
       vfxBus.emitFloatingText(`-${points}`, '#fb7185', pos.current.x, pos.current.y + 1.4);
       hurtTimer.current = 0.16;
+      slideTimer.current = 0;
       onLadder.current = false;
       attachedVineId.current = null;
+      attachedBalloonId.current = null;
       grounded.current = false;
       vel.current.x = -facing.current * 2.6;
       vel.current.y = 3.8;
@@ -793,6 +904,7 @@ export const Player: React.FC = () => {
         if (Math.abs(pos.current.x - sw.x) < 1.15 && Math.abs(playerCenterY - sw.y) < 1.25) {
           vfxBus.brokenSecretWalls.add(sw.id);
           soundEngine.playSecretWallBreak();
+          triggerHaptic(35);
           store.collectSecretBonus(sw.bonus);
           vfxBus.emitScreenFlash('#facc15', 0.25);
           vfxBus.emitDust(sw.x, sw.y, 12, true);
@@ -861,6 +973,7 @@ export const Player: React.FC = () => {
         if (Math.abs(pos.current.x - vfxBus.boulderX) < 1.35 && pos.current.y < 2.2) {
           vfxBus.boulderActive = false;
           soundEngine.playDamage();
+          triggerHaptic([45, 35, 60]);
           vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.4);
           store.damagePlayer(500, true);
         } else if (vfxBus.boulderX >= chase.endX) {
@@ -878,6 +991,7 @@ export const Player: React.FC = () => {
         const dist = Math.hypot(pos.current.x - tr.position[0], playerCenterY - tr.position[1]);
         if (dist < treasureCollectRadius) {
           soundEngine.playTreasure();
+          triggerHaptic(12);
           const { points, combo } = store.collectTreasure(tr.id);
           const txtColor = tr.type === 'diamond' ? '#38bdf8' : '#fde047';
           const label = combo >= 2 ? `+${points} (x${combo >= 4 ? '2' : '1.5'}!)` : `+${points}`;
@@ -895,6 +1009,7 @@ export const Player: React.FC = () => {
           const picked = store.collectPowerUp(pu.id);
           if (picked) {
             soundEngine.playPowerUp();
+            triggerHaptic(16);
             const meta: Record<string, [string, string]> = {
               shield: ['ESCUDO!', '#38bdf8'],
               speed: ['VELOCIDADE!', '#fbbf24'],
@@ -943,6 +1058,7 @@ export const Player: React.FC = () => {
           const { defeated } = store.damageBoss();
           if (defeated) {
             soundEngine.playBossDefeat();
+            triggerHaptic([35, 25, 45]);
             vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#facc15', 28);
             vfxBus.emitFloatingText(
               'CHEFE DERROTADO! +5000',
@@ -952,6 +1068,7 @@ export const Player: React.FC = () => {
             );
           } else {
             soundEngine.playBossHit();
+            triggerHaptic(25);
             vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#fb7185', 14);
             vfxBus.emitFloatingText('-1 HP!', '#fb7185', bossState.current.x, boss.y + 1.8);
           }
@@ -969,6 +1086,7 @@ export const Player: React.FC = () => {
       );
       if (dist < 1.35) {
         soundEngine.playIdolPickup();
+        triggerHaptic(35);
         store.collectIdol();
         vfxBus.emitScreenFlash('#facc15', 0.25);
         vfxBus.emitSparkle(level.idolPosition[0], level.idolPosition[1], '#facc15', 22);
@@ -987,6 +1105,7 @@ export const Player: React.FC = () => {
         const dist = Math.hypot(pos.current.x - item.position[0], playerCenterY - item.position[1]);
         if (dist < 1.35) {
           soundEngine.playHeal();
+          triggerHaptic(12);
           const healed = store.collectHealItem(item.id);
           vfxBus.emitSparkle(item.position[0], item.position[1], '#4ade80', 14);
           vfxBus.emitFloatingText(
@@ -1028,7 +1147,7 @@ export const Player: React.FC = () => {
     if (hurtTimer.current > 0) {
       activeMaterial = extraActionMaterial;
       extraActionMaterial.uniforms.uOffset.value.set(0.5, 0.0);
-    } else if (attachedVineId.current) {
+    } else if (attachedVineId.current || attachedBalloonId.current) {
       activeMaterial = actionMaterial;
       actionMaterial.uniforms.uOffset.value.set(0.0, 0.0);
     } else if (onLadder.current) {
@@ -1101,6 +1220,10 @@ export const Player: React.FC = () => {
         spriteMeshRef.current.rotation.z = vine
           ? Math.sin(t * 2.3 + vine.phaseOffset) * 0.42
           : 0;
+      } else if (attachedBalloonId.current) {
+        spriteMeshRef.current.rotation.z = Math.sin(t * 1.6) * 0.06;
+      } else if (slideTimer.current > 0) {
+        spriteMeshRef.current.rotation.z = facing.current * 0.16;
       } else if (onLadder.current) {
         spriteMeshRef.current.rotation.z = 0;
       } else {

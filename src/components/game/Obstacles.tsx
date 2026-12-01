@@ -7,11 +7,13 @@ import * as THREE from 'three';
 import { useGameStore } from '@/store/gameStore';
 import { createChromaSpriteMaterial } from '@/utils/chromaKeyMaterial';
 import {
+  createBalloonTexture,
   createBossTexture,
   createBoulderTexture,
   createDartTexture,
   createHealItemTexture,
   createIdolTexture,
+  createLogBarkTexture,
   createPortalArchTexture,
   createPowerUpTexture,
   createQuicksandTexture,
@@ -19,6 +21,7 @@ import {
   createSecretWallTexture,
   createStaticLogMossTexture,
   createTotemTexture,
+  createWoodSignTexture,
 } from '@/utils/proceduralTextures';
 import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
@@ -176,9 +179,36 @@ export const Obstacles: React.FC = () => {
   const dartTex = useMemo(() => createDartTexture(), []);
   const boulderTex = useMemo(() => createBoulderTexture(), []);
   const rollingLogTex = useMemo(() => createRollingLogTexture(), []);
+  const logBarkTex = useMemo(() => createLogBarkTexture(), []);
+  const rollingLogMaterials = useMemo(() => {
+    const barkMat = new THREE.MeshStandardMaterial({
+      map: logBarkTex,
+      roughness: 0.85,
+      metalness: 0.04,
+    });
+    const capMat = new THREE.MeshStandardMaterial({
+      map: rollingLogTex,
+      roughness: 0.82,
+      metalness: 0.04,
+    });
+    return [barkMat, capMat, capMat] as [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ];
+  }, [logBarkTex, rollingLogTex]);
   const staticLogMossTex = useMemo(() => createStaticLogMossTexture(), []);
   const quicksandTex = useMemo(() => createQuicksandTexture(), []);
   const secretWallTex = useMemo(() => createSecretWallTexture(), []);
+  const balloonTex = useMemo(() => createBalloonTexture(), []);
+  const woodSignTextures = useMemo(
+    () => [
+      createWoodSignTexture('CORRER →'),
+      createWoodSignTexture('↓ ESCADA'),
+      createWoodSignTexture('↑ CIPÓ'),
+    ],
+    []
+  );
   const powerUpTextures = useMemo(
     () => ({
       shield: createPowerUpTexture('shield'),
@@ -221,9 +251,13 @@ export const Obstacles: React.FC = () => {
       dartTex.dispose();
       boulderTex.dispose();
       rollingLogTex.dispose();
+      logBarkTex.dispose();
+      rollingLogMaterials.forEach((m) => m.dispose());
       staticLogMossTex.dispose();
       quicksandTex.dispose();
       secretWallTex.dispose();
+      balloonTex.dispose();
+      woodSignTextures.forEach((t) => t.dispose());
       Object.values(powerUpTextures).forEach((t) => t.dispose());
       Object.values(bossTextures).forEach((t) => t.dispose());
     };
@@ -242,9 +276,13 @@ export const Obstacles: React.FC = () => {
     dartTex,
     boulderTex,
     rollingLogTex,
+    logBarkTex,
+    rollingLogMaterials,
     staticLogMossTex,
     quicksandTex,
     secretWallTex,
+    balloonTex,
+    woodSignTextures,
     powerUpTextures,
     bossTextures,
   ]);
@@ -274,6 +312,8 @@ export const Obstacles: React.FC = () => {
   const tarBubbleRefs = useRef<(THREE.Mesh | null)[][]>([]);
   const quicksandRefs = useRef<(THREE.Mesh | null)[]>([]);
   const secretWallRefs = useRef<(THREE.Group | null)[]>([]);
+  const balloonRefs = useRef<(THREE.Group | null)[]>([]);
+  const balloonBonusRefs = useRef<(THREE.Mesh | null)[]>([]);
   const scorpRefs = useRef<(THREE.Group | null)[]>([]);
   const batRefs = useRef<(THREE.Group | null)[]>([]);
   const treasureRefs = useRef<(THREE.Group | null)[]>([]);
@@ -334,10 +374,10 @@ export const Obstacles: React.FC = () => {
       }
       const sp = logSpriteRefs.current[i];
       if (sp) {
-        const radius = 0.48;
+        const radius = 0.31;
         const omega = (log.speed * speedMult) / radius;
-        sp.rotation.z = t * omega + i;
-        sp.position.y = 0.04 + Math.abs(Math.sin(t * omega * 1.5 + i)) * 0.035;
+        sp.rotation.y = t * omega + i;
+        sp.position.y = Math.abs(Math.sin(t * omega * 1.4 + i)) * 0.025;
       }
     });
 
@@ -371,6 +411,24 @@ export const Obstacles: React.FC = () => {
       const g = secretWallRefs.current[i];
       if (!g) return;
       g.visible = !vfxBus.brokenSecretWalls.has(sw.id);
+    });
+
+    level.balloons?.forEach((b, i) => {
+      const st = vfxBus.balloonStates.get(b.id);
+      const curY = st ? st.y : b.startY;
+      const bg = balloonRefs.current[i];
+      if (bg) {
+        bg.position.y = curY + Math.sin(t * 2.4 + i) * 0.08;
+        bg.rotation.z = Math.sin(t * 1.6 + i) * 0.07;
+      }
+      const bm = balloonBonusRefs.current[i];
+      if (bm) {
+        bm.visible = !st?.collected;
+        if (!st?.collected) {
+          bm.position.y = b.bonusY + Math.sin(t * 3.5 + i) * 0.12;
+          bm.rotation.z = t * 1.5;
+        }
+      }
     });
 
     level.scorpions.forEach((sc, i) => {
@@ -611,27 +669,30 @@ export const Obstacles: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Troncos Rolantes Cilíndricos com Giro Real 360° + Sombra de Contato */}
+      {/* Troncos Rolantes Cilíndricos 3D 2.5D (Compactos e Naturais) + Sombra de Contato */}
       {level.rollingLogs.map((log, i) => (
         <group
           key={log.id}
           ref={(el) => {
             logRefs.current[i] = el;
           }}
-          position={[log.startX, log.y, 0.26]}
+          position={[log.startX, log.y - 0.1, 0.26]}
         >
-          <mesh position={[0, -0.39, -0.04]}>
-            <planeGeometry args={[1.28, 0.30]} />
+          <mesh position={[0, -0.30, -0.04]}>
+            <planeGeometry args={[1.15, 0.28]} />
             <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
           </mesh>
-          <mesh
-            ref={(el) => {
-              logSpriteRefs.current[i] = el;
-            }}
-          >
-            <planeGeometry args={[1.22, 1.22]} />
-            <meshBasicMaterial map={rollingLogTex} transparent depthWrite={false} />
-          </mesh>
+          <group rotation={[0.08, -0.28, 0]}>
+            <mesh
+              ref={(el) => {
+                logSpriteRefs.current[i] = el;
+              }}
+              rotation={[Math.PI / 2, 0, 0]}
+              material={rollingLogMaterials}
+            >
+              <cylinderGeometry args={[0.31, 0.31, 1.15, 16]} />
+            </mesh>
+          </group>
         </group>
       ))}
 
@@ -714,6 +775,45 @@ export const Obstacles: React.FC = () => {
           </mesh>
         </group>
       ))}
+
+      {/* Balão Vermelho Clássico (Homenagem Pitfall II: sobe até o bônus aéreo!) */}
+      {level.balloons?.map((b, i) => (
+        <group key={b.id}>
+          <group
+            ref={(el) => {
+              balloonRefs.current[i] = el;
+            }}
+            position={[b.x, b.startY, 0.24]}
+          >
+            <mesh>
+              <planeGeometry args={[1.25, 2.0]} />
+              <meshBasicMaterial map={balloonTex} transparent depthWrite={false} />
+            </mesh>
+          </group>
+          <mesh
+            ref={(el) => {
+              balloonBonusRefs.current[i] = el;
+            }}
+            position={[b.x, b.bonusY, 0.26]}
+          >
+            <planeGeometry args={[0.95, 0.95]} />
+            <meshBasicMaterial map={idolTex} transparent depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Placas de Madeira Integradas na Fase 1 */}
+      {level.id === 1 &&
+        [
+          { x: 6.5, tex: woodSignTextures[0] },
+          { x: 14.5, tex: woodSignTextures[1] },
+          { x: 49.0, tex: woodSignTextures[2] },
+        ].map((sg, idx) => (
+          <mesh key={`sign-${idx}`} position={[sg.x, 0.52, -0.32]}>
+            <planeGeometry args={[1.25, 0.94]} />
+            <meshBasicMaterial map={sg.tex} transparent depthWrite={false} />
+          </mesh>
+        ))}
 
       {/* Cobras e Fogueiras Clássicas em Arte Pintada HD */}
       {level.staticTraps.map((trap, i) => (
