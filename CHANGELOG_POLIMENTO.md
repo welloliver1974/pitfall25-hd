@@ -384,3 +384,23 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 25 — Assets & Splashes Otimizados:** `res/` Android enxugado de `16,55 MB` para `1,36 MB`, além de redução de `jungle-bg.jpg`, `explorer-sheet.png` e `croc-sheet.png`.
 - **Fase 26 — UX & Performance Mobile:** auto-pausa ao minimizar/trocar de aba (`visibilitychange` / `blur`), barra de carregamento real e modo gráfico **Alta / Leve** desativando pós-processamento (*Bloom*/*Vignette*), *God Rays* e metade das partículas ambientais em aparelhos modestos.
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 17. Refino V7 (Fases 27–30) — Cipó Sem Branco, Hitboxes Justas, Afundamento Real, Troncos 360° & Joystick Virtual
+
+### Arquivos alterados
+- `public/assets/explorer-sheet.png` & `public/assets/explorer-run-sheet.png` *(limpeza de ilhas brancas internas — de `3.950` para `4` subpixels na célula do cipó e `203` px entre as pernas na corrida, preservando camiseta e olhos)*
+- `src/utils/proceduralTextures.ts` *(novo `createRollingLogTexture()` cilíndrico 256×256 e `createQuicksandTexture()` orgânico com bordas terrosas, granulação e redemoinho)*
+- `src/components/game/Obstacles.tsx` *(rotação real contínua de 360° em `rollingLogs` sincronizada com `speed / radius` e emissão de poeira)*
+- `src/store/gameStore.ts` & `src/components/game/HUD.tsx` *(`mobileControlStyle: 'joystick' | 'arrows'` com botão alternador no menu persistido em `localStorage`)*
+- `src/components/game/MobileControls.tsx` *(Analógico Virtual circular no lado esquerdo com `knob` em tempo real via `setPointerCapture`, botão de Pulo puro na direita e rastreamento multi-touch por `pointerId` + reset em `blur`/`visibilitychange`)*
+- `src/components/game/Player.tsx` *(hurtbox AABB justa `hitsPlayer`, mordida do jacaré restrita à metade frontal/boca, perdão de borda em `hazardGaps`, coleta `1.35u`, afundamento real no piche e areia movediça ignorando grama sólida abaixo de `y = 0`, substepping físico em `dt > 0.025`, anti-puxão de escada em corrida, checkpoints em qualquer altura e knockback suave)*
+- `PLAN_V7_GAMEPLAY_HITBOX_JOYSTICK.md` *(marcado como `✅ CONCLUÍDA`)*
+
+### Mudanças aplicadas
+- **Fase 27 — Zero Parte Branca no Cipó:** removidos os bolsões brancos fechados entre braços/pernas/rosto e cipó em `explorer-sheet.png` e `explorer-run-sheet.png`.
+- **Fase 28 — Hitboxes & Afundamento Real:** piche e areia movediça agora afundam continuamente sem o chão de grama empurrar o personagem de volta no mesmo frame (`AFUNDOU!`, com fuga ao pular); mordida dos jacarés restrita à boca frontal.
+- **Fase 29 — Visual de Troncos & Areia Movediça:** troncos rolantes ganharam textura cilíndrica girando 360° reais e a areia movediça ganhou borda terrosa orgânica.
+- **Fase 30 — Controle Mobile & Anti-Volta:** adicionado Analógico Virtual (*Joystick*) no lado esquerdo como padrão, botão de Pulo puro sem disparo acidental de escada e checkpoints atualizados em qualquer altura.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.

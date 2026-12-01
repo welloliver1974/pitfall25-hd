@@ -95,6 +95,7 @@ export const Player: React.FC = () => {
   const bossHitCooldown = useRef<number>(0);
   const secondTimer = useRef<number>(0);
   const prevGamepadJump = useRef<boolean>(false);
+  const prevMobileJump = useRef<boolean>(false);
   const prevGamepadStart = useRef<boolean>(false);
   const runPhase = useRef<number>(0);
   const climbPhase = useRef<number>(0);
@@ -111,7 +112,7 @@ export const Player: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       keys.current[e.code] = true;
-      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+      if (!e.repeat && ['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
         jumpBufferTimer.current = 0.14;
       }
       if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -121,11 +122,16 @@ export const Player: React.FC = () => {
     const onKeyUp = (e: KeyboardEvent) => {
       keys.current[e.code] = false;
     };
+    const onWindowBlur = () => {
+      keys.current = {};
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, []);
 
@@ -181,6 +187,10 @@ export const Player: React.FC = () => {
     squashX.current = 1;
     squashY.current = 1;
     prevInputX.current = 0;
+    prevMobileJump.current = false;
+    if (!isFreshStart) {
+      vfxBus.emitFloatingText('PONTO SEGURO!', '#fde047', checkpointX.current, 1.55);
+    }
   }, [resetSignal, level]);
 
   useFrame((state, rawDelta) => {
@@ -277,7 +287,10 @@ export const Player: React.FC = () => {
       mobile.jump ||
       padJump;
 
-    if (mobile.jump) jumpBufferTimer.current = 0.12;
+    if (mobile.jump && !prevMobileJump.current) {
+      jumpBufferTimer.current = 0.14;
+    }
+    prevMobileJump.current = mobile.jump;
 
     const inputX = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
     if (inputX !== 0 && hurtTimer.current <= 0) facing.current = inputX;
@@ -322,7 +335,7 @@ export const Player: React.FC = () => {
         }
       }
     } else {
-      if (!grounded.current) {
+      if (!grounded.current && !moveDown) {
         for (const vine of level.vines) {
           const blocked =
             vine.id === lastVineId.current
@@ -330,10 +343,17 @@ export const Player: React.FC = () => {
               : otherVineCooldown.current > 0;
           if (blocked) continue;
           const angle = Math.sin(t * 2.3 + vine.phaseOffset) * 0.65;
-          const tipX = vine.anchor[0] + Math.sin(angle) * (vine.length - 0.4);
-          const tipY = vine.anchor[1] - Math.cos(angle) * (vine.length - 0.4);
-          const dist = Math.hypot(pos.current.x - tipX, pos.current.y + 0.5 - tipY);
-          if (dist < 1.38) {
+          const sinA = Math.sin(angle);
+          const cosA = Math.cos(angle);
+          let minDist = Infinity;
+          for (const frac of [0.55, 0.75, 0.95]) {
+            const segLen = vine.length * frac;
+            const segX = vine.anchor[0] + sinA * segLen;
+            const segY = vine.anchor[1] - cosA * segLen;
+            const d = Math.hypot(pos.current.x - segX, pos.current.y + 0.55 - segY);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist < 1.28) {
             attachedVineId.current = vine.id;
             soundEngine.playVineSwing();
             break;
@@ -341,10 +361,10 @@ export const Player: React.FC = () => {
         }
       }
 
-      // 2. ESCADAS
+      // 2. ESCADAS (proteção contra puxão acidental durante corrida/pulo no celular)
       const nearLadder = level.ladders.find(
         (l) =>
-          Math.abs(pos.current.x - l.x) < 0.85 &&
+          Math.abs(pos.current.x - l.x) < 0.72 &&
           pos.current.y >= l.yBottom - 0.25 &&
           pos.current.y <= l.yTop + 0.25
       );
@@ -352,8 +372,18 @@ export const Player: React.FC = () => {
       if (!nearLadder) {
         onLadder.current = false;
       } else if (!onLadder.current) {
-        const canGrabUp = moveUp && pos.current.y < nearLadder.yTop - 0.2;
-        const canGrabDown = moveDown && pos.current.y > nearLadder.yBottom + 0.15;
+        const centeredOnLadder = Math.abs(pos.current.x - nearLadder.x) < 0.45;
+        const intentionalClimbUp =
+          pos.current.y < -1.2 || (Math.abs(vel.current.x) < 2.2 && inputX === 0);
+        const canGrabUp =
+          moveUp &&
+          pos.current.y < nearLadder.yTop - 0.2 &&
+          centeredOnLadder &&
+          intentionalClimbUp;
+        const canGrabDown =
+          moveDown &&
+          pos.current.y > nearLadder.yBottom + 0.15 &&
+          Math.abs(pos.current.x - nearLadder.x) < 0.65;
         if (canGrabUp || canGrabDown) {
           onLadder.current = true;
         }
@@ -383,7 +413,7 @@ export const Player: React.FC = () => {
         } else {
           vel.current.y = ((moveUp ? 1 : 0) - (moveDown ? 1 : 0)) * 4.6;
           vel.current.x = inputX * 3.8;
-          if (moveUp || moveDown) {
+          if ((moveUp || moveDown) && inputX === 0) {
             pos.current.x = THREE.MathUtils.lerp(pos.current.x, nearLadder.x, dt * 8);
           } else {
             pos.current.x += vel.current.x * dt;
@@ -406,18 +436,11 @@ export const Player: React.FC = () => {
         for (const tar of level.tarPits) {
           const currentW = tar.baseWidth * (0.75 + 0.25 * Math.sin(t * 1.8));
           if (
-            Math.abs(pos.current.x - tar.x) < currentW / 2 &&
-            pos.current.y <= 0.15 &&
+            Math.abs(pos.current.x - tar.x) < currentW * 0.46 &&
+            pos.current.y <= 0.16 &&
             pos.current.y >= -1.2
           ) {
             inTar = true;
-            pos.current.y -= dt * 0.65;
-            if (pos.current.y < -0.95) {
-              soundEngine.playDamage();
-              vfxBus.emitScreenFlash('#ef4444', 0.32);
-              vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
-              store.damagePlayer(500, true);
-            }
           }
         }
 
@@ -432,163 +455,188 @@ export const Player: React.FC = () => {
             if (openFactor > 0.35) {
               const activeW = qs.maxWidth * openFactor;
               if (
-                Math.abs(pos.current.x - qs.x) < activeW * 0.48 &&
+                Math.abs(pos.current.x - qs.x) < activeW * 0.46 &&
                 pos.current.y <= 0.16 &&
-                pos.current.y >= -1.25
+                pos.current.y >= -1.2
               ) {
                 inQuicksand = true;
-                pos.current.y -= dt * 0.72;
-                if (pos.current.y < -0.95) {
-                  soundEngine.playDamage();
-                  vfxBus.emitScreenFlash('#ef4444', 0.32);
-                  vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
-                  store.damagePlayer(500, true);
-                }
               }
             }
           }
         }
 
         const inSlowHazard = inTar || inQuicksand;
-        const maxSpeed = isCrouching.current
-          ? 3.2
-          : inSlowHazard
-            ? 2.4
-            : store.speedTimer > 0
-              ? 9.1
-              : 6.8;
-        if (hurtTimer.current <= 0) {
-          if (
-            grounded.current &&
-            inputX !== 0 &&
-            prevInputX.current !== 0 &&
-            inputX !== prevInputX.current &&
-            Math.abs(vel.current.x) > 3.0
-          ) {
-            vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 5, true);
+        if (inSlowHazard && vel.current.y <= 0.5) {
+          pos.current.y -= dt * (inTar ? 0.85 : 0.95);
+          if (dustTimer.current <= 0 && vel.current.y <= 0) {
+            vfxBus.emitDust(pos.current.x, Math.max(0.02, pos.current.y + 0.08), 1, false);
+            dustTimer.current = 0.22;
           }
-          vel.current.x = THREE.MathUtils.lerp(vel.current.x, inputX * maxSpeed, dt * 14);
-        }
-        prevInputX.current = inputX;
-
-        if (jumpBufferTimer.current > 0 && (coyoteTimer.current > 0 || inSlowHazard)) {
-          vel.current.y = inSlowHazard ? 7.8 : 10.6;
-          grounded.current = false;
-          coyoteTimer.current = 0;
-          jumpBufferTimer.current = 0;
-          squashX.current = 0.86;
-          squashY.current = 1.15;
-          soundEngine.playJump();
-          vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 4, true);
-        } else if (
-          jumpBufferTimer.current > 0 &&
-          !grounded.current &&
-          store.doubleJumpTimer > 0 &&
-          airJumpsLeft.current > 0
-        ) {
-          vel.current.y = 10.2;
-          airJumpsLeft.current -= 1;
-          jumpBufferTimer.current = 0;
-          squashX.current = 0.86;
-          squashY.current = 1.15;
-          soundEngine.playJump();
-          vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.2, '#a3e635', 10);
         }
 
-        if (!jumpPressed && vel.current.y > 4.0) vel.current.y -= 28 * dt;
-        if (!inSlowHazard) vel.current.y -= 24.5 * dt;
-
-        const prevY = pos.current.y;
-        pos.current.x += vel.current.x * dt;
-        pos.current.y += vel.current.y * dt;
-
-        pos.current.x = THREE.MathUtils.clamp(pos.current.x, WORLD_MIN_X, level.worldMaxX);
-
-        grounded.current = false;
-        for (const p of level.platforms) {
-          if (p.crumbling && vfxBus.crumblingStates.get(p.id)?.state === 'fallen') {
-            continue;
-          }
-          const halfW = p.w / 2;
-          const topY = p.y + p.h / 2;
-          const botY = p.y - p.h / 2;
-
-          if (p.type === 'cave-wall') {
+        if (inSlowHazard && pos.current.y < -0.78) {
+          soundEngine.playDamage();
+          vfxBus.emitScreenFlash('#ef4444', 0.32);
+          vfxBus.emitFloatingText('AFUNDOU!', '#f43f5e', pos.current.x, 0.85);
+          store.damagePlayer(500, true);
+        } else {
+          const maxSpeed = isCrouching.current
+            ? 3.2
+            : inSlowHazard
+              ? 2.4
+              : store.speedTimer > 0
+                ? 9.1
+                : 6.8;
+          if (hurtTimer.current <= 0) {
             if (
-              Math.abs(pos.current.x - p.x) < halfW + 0.35 &&
-              pos.current.y < topY &&
-              pos.current.y + 1.4 > botY
+              grounded.current &&
+              inputX !== 0 &&
+              prevInputX.current !== 0 &&
+              inputX !== prevInputX.current &&
+              Math.abs(vel.current.x) > 3.0
             ) {
-              if (pos.current.x < p.x) pos.current.x = p.x - halfW - 0.35;
-              else pos.current.x = p.x + halfW + 0.35;
+              vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 5, true);
             }
-            continue;
+            vel.current.x = THREE.MathUtils.lerp(vel.current.x, inputX * maxSpeed, dt * 14);
           }
+          prevInputX.current = inputX;
 
-          if (
-            pos.current.x > p.x - halfW - 0.25 &&
-            pos.current.x < p.x + halfW + 0.25 &&
-            prevY >= topY - 0.18 &&
-            pos.current.y <= topY &&
-            vel.current.y <= 0
-          ) {
-            pos.current.y = topY;
-            vel.current.y = 0;
-            grounded.current = true;
-            airJumpsLeft.current = 1;
-            coyoteTimer.current = 0.12;
-            if (p.crumbling && !vfxBus.crumblingStates.has(p.id)) {
-              vfxBus.crumblingStates.set(p.id, { state: 'shaking', timer: 0 });
-              soundEngine.playCrumble();
-            }
+          if (jumpBufferTimer.current > 0 && (coyoteTimer.current > 0 || inSlowHazard)) {
+            vel.current.y = inSlowHazard ? 8.6 : 10.6;
+            grounded.current = false;
+            coyoteTimer.current = 0;
+            jumpBufferTimer.current = 0;
+            squashX.current = 0.86;
+            squashY.current = 1.15;
+            soundEngine.playJump();
+            vfxBus.emitDust(pos.current.x, pos.current.y + 0.05, 4, true);
           } else if (
-            Math.abs(vel.current.x) > 0.5 &&
-            vel.current.y > -3.5 &&
-            pos.current.x > p.x - halfW - 0.18 &&
-            pos.current.x < p.x + halfW + 0.18 &&
-            pos.current.y >= topY - 0.30 &&
-            pos.current.y < topY
+            jumpBufferTimer.current > 0 &&
+            !grounded.current &&
+            store.doubleJumpTimer > 0 &&
+            airJumpsLeft.current > 0
           ) {
-            // Ledge vault forgiveness: sobe suavemente degraus/bordas de 0.30u
-            pos.current.y = topY;
-            vel.current.y = 0;
-            grounded.current = true;
-            airJumpsLeft.current = 1;
-            coyoteTimer.current = 0.12;
+            vel.current.y = 10.2;
+            airJumpsLeft.current -= 1;
+            jumpBufferTimer.current = 0;
+            squashX.current = 0.86;
+            squashY.current = 1.15;
+            soundEngine.playJump();
+            vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.2, '#a3e635', 10);
           }
-        }
 
-        for (const croc of level.crocs) {
-          const jawOpen = Math.sin(t * 2.2 + croc.phaseOffset) > 0.25;
-          if (
-            Math.abs(pos.current.x - croc.x) < 1.15 &&
-            prevY >= croc.y + 0.08 &&
-            pos.current.y <= croc.y + 0.38 &&
-            vel.current.y <= 0
-          ) {
-            if (!jawOpen) {
-              pos.current.y = croc.y + 0.38;
-              vel.current.y = 0;
-              grounded.current = true;
-              landedOnCroc = true;
-              coyoteTimer.current = 0.12;
-            } else {
-              soundEngine.playCrocSnap();
-              soundEngine.playDamage();
-              vfxBus.emitScreenFlash('#ef4444', 0.32);
-              vfxBus.emitSplash(croc.x, croc.y + 0.1, 14);
-              vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.3);
-              store.damagePlayer(500, true);
+          // Substepping físico evita tunneling ou saltos bruscos em quedas de FPS no celular
+          const substeps = dt > 0.025 ? 2 : 1;
+          const subDt = dt / substeps;
+          let crocBite = false;
+
+          for (let step = 0; step < substeps; step++) {
+            if (!jumpPressed && vel.current.y > 4.0) vel.current.y -= 28 * subDt;
+            if (!inSlowHazard) vel.current.y -= 24.5 * subDt;
+
+            const prevY = pos.current.y;
+            pos.current.x += vel.current.x * subDt;
+            pos.current.y += vel.current.y * subDt;
+
+            pos.current.x = THREE.MathUtils.clamp(pos.current.x, WORLD_MIN_X, level.worldMaxX);
+
+            grounded.current = false;
+            for (const p of level.platforms) {
+              // Não puxa para cima da grama se o jogador estiver afundando no piche ou na areia movediça
+              if (inSlowHazard && p.type === 'grass') continue;
+              if (p.crumbling && vfxBus.crumblingStates.get(p.id)?.state === 'fallen') {
+                continue;
+              }
+              const halfW = p.w / 2;
+              const topY = p.y + p.h / 2;
+              const botY = p.y - p.h / 2;
+
+              if (p.type === 'cave-wall') {
+                if (
+                  Math.abs(pos.current.x - p.x) < halfW + 0.32 &&
+                  pos.current.y < topY &&
+                  pos.current.y + 1.4 > botY
+                ) {
+                  if (pos.current.x < p.x) pos.current.x = p.x - halfW - 0.32;
+                  else pos.current.x = p.x + halfW + 0.32;
+                }
+                continue;
+              }
+
+              if (
+                pos.current.x > p.x - halfW - 0.25 &&
+                pos.current.x < p.x + halfW + 0.25 &&
+                prevY >= topY - 0.18 &&
+                pos.current.y <= topY &&
+                vel.current.y <= 0
+              ) {
+                pos.current.y = topY;
+                vel.current.y = 0;
+                grounded.current = true;
+                airJumpsLeft.current = 1;
+                coyoteTimer.current = 0.12;
+                if (p.crumbling && !vfxBus.crumblingStates.has(p.id)) {
+                  vfxBus.crumblingStates.set(p.id, { state: 'shaking', timer: 0 });
+                  soundEngine.playCrumble();
+                }
+              } else if (
+                Math.abs(vel.current.x) > 0.5 &&
+                vel.current.y > -3.5 &&
+                pos.current.x > p.x - halfW - 0.18 &&
+                pos.current.x < p.x + halfW + 0.18 &&
+                pos.current.y >= topY - 0.30 &&
+                pos.current.y < topY
+              ) {
+                // Ledge vault forgiveness: sobe suavemente degraus/bordas de 0.30u
+                pos.current.y = topY;
+                vel.current.y = 0;
+                grounded.current = true;
+                airJumpsLeft.current = 1;
+                coyoteTimer.current = 0.12;
+              }
+            }
+
+            for (const croc of level.crocs) {
+              const jawOpen = Math.sin(t * 2.2 + croc.phaseOffset) > 0.25;
+              const onBack = Math.abs(pos.current.x - croc.x) < 1.05;
+              const inMouth =
+                pos.current.x >= croc.x + 0.05 && pos.current.x <= croc.x + 1.02;
+
+              if (
+                onBack &&
+                prevY >= croc.y + 0.08 &&
+                pos.current.y <= croc.y + 0.38 &&
+                vel.current.y <= 0
+              ) {
+                if (!jawOpen || !inMouth) {
+                  pos.current.y = croc.y + 0.38;
+                  vel.current.y = 0;
+                  grounded.current = true;
+                  landedOnCroc = true;
+                  coyoteTimer.current = 0.12;
+                } else if (!crocBite) {
+                  crocBite = true;
+                  soundEngine.playCrocSnap();
+                  soundEngine.playDamage();
+                  vfxBus.emitScreenFlash('#ef4444', 0.32);
+                  vfxBus.emitSplash(croc.x + 0.45, croc.y + 0.1, 14);
+                  vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.3);
+                  store.damagePlayer(500, true);
+                }
+              }
             }
           }
-        }
 
-        // Checkpoints seguros na superfície
-        if (grounded.current && pos.current.y >= -0.05 && !landedOnCroc) {
+          // Checkpoints seguros atualizam em qualquer altura (ar, cipó, plataformas ou solo)
           for (const cp of level.safeCheckpoints) {
             if (pos.current.x >= cp) {
               if (cp > checkpointX.current) checkpointX.current = cp;
-              if (cp > level.safeCheckpoints[0] && !vfxBus.activeCheckpoints.has(cp)) {
+              if (
+                cp > level.safeCheckpoints[0] &&
+                pos.current.y >= -0.35 &&
+                !landedOnCroc &&
+                !vfxBus.activeCheckpoints.has(cp)
+              ) {
                 vfxBus.activeCheckpoints.add(cp);
                 soundEngine.playCheckpoint();
                 vfxBus.emitSparkle(cp, 1.35, '#4ade80', 14);
@@ -596,21 +644,21 @@ export const Player: React.FC = () => {
               }
             }
           }
-        }
 
-        // Queda em lagos ou abismos
-        const hazardGap = level.hazardGaps.find(
-          (g) => Math.abs(pos.current.x - g.x) < g.width / 2
-        );
-        if ((hazardGap && pos.current.y < -0.82) || pos.current.y < -6.5) {
-          soundEngine.playDamage();
-          vfxBus.emitScreenFlash('#ef4444', 0.32);
-          if (hazardGap?.hasWater) {
-            soundEngine.playSplash();
-            vfxBus.emitSplash(pos.current.x, -0.35, 16);
+          // Queda em lagos ou abismos com perdão de borda de 0.22u
+          const hazardGap = level.hazardGaps.find(
+            (g) => Math.abs(pos.current.x - g.x) < g.width / 2 - 0.22
+          );
+          if ((hazardGap && pos.current.y < -0.82) || pos.current.y < -6.5) {
+            soundEngine.playDamage();
+            vfxBus.emitScreenFlash('#ef4444', 0.32);
+            if (hazardGap?.hasWater) {
+              soundEngine.playSplash();
+              vfxBus.emitSplash(pos.current.x, -0.35, 16);
+            }
+            vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
+            store.damagePlayer(500, true);
           }
-          vfxBus.emitFloatingText('-500', '#f43f5e', pos.current.x, pos.current.y + 1.2);
-          store.damagePlayer(500, true);
         }
       }
     }
@@ -663,8 +711,15 @@ export const Player: React.FC = () => {
       }
     }
 
-    // 4. COLISÕES DINÂMICAS
-    const playerCenterY = pos.current.y + (isCrouching.current ? 0.45 : 0.75);
+    // 4. COLISÕES DINÂMICAS (AABB justa ao corpo sólido visual)
+    const playerHalfW = 0.22;
+    const playerMinY = pos.current.y + 0.08;
+    const playerMaxY = pos.current.y + (isCrouching.current ? 0.84 : 1.36);
+    const playerCenterY = (playerMinY + playerMaxY) * 0.5;
+    const hitsPlayer = (hx: number, hy: number, hw: number, hh: number) =>
+      Math.abs(pos.current.x - hx) < playerHalfW + hw &&
+      playerMaxY > hy - hh &&
+      playerMinY < hy + hh;
 
     const triggerNonLethalHit = (points: number) => {
       if (store.invulnerableTimer > 0) return;
@@ -673,19 +728,19 @@ export const Player: React.FC = () => {
         store.consumeShield();
         vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.9, '#38bdf8', 18);
         vfxBus.emitFloatingText('ESCUDO!', '#38bdf8', pos.current.x, pos.current.y + 1.5);
-        vel.current.x = -facing.current * 3.8;
-        vel.current.y = 4.2;
+        vel.current.x = -facing.current * 2.6;
+        vel.current.y = 3.8;
         return;
       }
       soundEngine.playDamage();
       vfxBus.emitScreenFlash('#ef4444', 0.32);
       vfxBus.emitFloatingText(`-${points}`, '#fb7185', pos.current.x, pos.current.y + 1.4);
-      hurtTimer.current = 0.28;
+      hurtTimer.current = 0.16;
       onLadder.current = false;
       attachedVineId.current = null;
       grounded.current = false;
-      vel.current.x = -facing.current * 4.5;
-      vel.current.y = 4.2;
+      vel.current.x = -facing.current * 2.6;
+      vel.current.y = 3.8;
       store.damagePlayer(points, false);
     };
 
@@ -699,21 +754,21 @@ export const Player: React.FC = () => {
       if (logX > pos.current.x + 7 && logX < pos.current.x + 16 && pos.current.y > -1.0) {
         logIncoming = true;
       }
-      if (Math.abs(pos.current.x - logX) < 0.46 && Math.abs(playerCenterY - log.y) < 0.55) {
+      if (hitsPlayer(logX, log.y - 0.04, 0.28, 0.26)) {
         triggerNonLethalHit(150);
       }
     }
     vfxBus.incomingLogWarning = logIncoming;
 
     for (const trap of level.staticTraps) {
-      if (Math.abs(pos.current.x - trap.x) < 0.44 && Math.abs(playerCenterY - trap.y) < 0.52) {
+      if (hitsPlayer(trap.x, trap.y - 0.04, 0.26, 0.28)) {
         triggerNonLethalHit(200);
       }
     }
 
     if (level.staticLogs) {
       for (const slog of level.staticLogs) {
-        if (Math.abs(pos.current.x - slog.x) < 0.44 && Math.abs(playerCenterY - slog.y) < 0.52) {
+        if (hitsPlayer(slog.x, slog.y - 0.04, 0.28, 0.26)) {
           triggerNonLethalHit(150);
         }
       }
@@ -738,7 +793,7 @@ export const Player: React.FC = () => {
       const mid = (sc.minX + sc.maxX) / 2;
       const amp = (sc.maxX - sc.minX) / 2;
       const scX = mid + Math.sin(t * ((sc.speed * speedMult) / amp)) * amp;
-      if (Math.abs(pos.current.x - scX) < 0.5 && Math.abs(playerCenterY - sc.y) < 0.5) {
+      if (hitsPlayer(scX, sc.y, 0.30, 0.26)) {
         triggerNonLethalHit(250);
       }
     }
@@ -748,11 +803,7 @@ export const Player: React.FC = () => {
       const amp = (bat.maxX - bat.minX) / 2;
       const batX = mid + Math.cos(t * ((bat.speed * speedMult) / amp)) * amp;
       const batY = bat.baseY + Math.sin(t * 5) * 0.25;
-      if (
-        !isCrouching.current &&
-        Math.abs(pos.current.x - batX) < 0.5 &&
-        Math.abs(playerCenterY - batY) < 0.46
-      ) {
+      if (!isCrouching.current && hitsPlayer(batX, batY, 0.30, 0.24)) {
         triggerNonLethalHit(250);
       }
     }
@@ -763,7 +814,7 @@ export const Player: React.FC = () => {
       if (cycle >= 0.72 && cycle < 0.88) {
         const dropFrac = (cycle - 0.72) / 0.16;
         const trapY = THREE.MathUtils.lerp(dtTrap.y, -3.55, dropFrac);
-        if (Math.abs(pos.current.x - dtTrap.x) < 0.46 && Math.abs(playerCenterY - trapY) < 0.68) {
+        if (hitsPlayer(dtTrap.x, trapY, 0.26, 0.52)) {
           triggerNonLethalHit(200);
         }
       }
@@ -808,7 +859,7 @@ export const Player: React.FC = () => {
     }
 
     // Coleta de Tesouros com Combo e Ímã
-    const treasureCollectRadius = store.magnetTimer > 0 ? 4.6 : 1.15;
+    const treasureCollectRadius = store.magnetTimer > 0 ? 4.6 : 1.35;
     for (const tr of store.treasures) {
       if (!tr.collected) {
         const dist = Math.hypot(pos.current.x - tr.position[0], playerCenterY - tr.position[1]);
@@ -827,7 +878,7 @@ export const Player: React.FC = () => {
     for (const pu of store.powerUps) {
       if (!pu.collected) {
         const dist = Math.hypot(pos.current.x - pu.position[0], playerCenterY - pu.position[1]);
-        if (dist < 1.2) {
+        if (dist < 1.35) {
           const picked = store.collectPowerUp(pu.id);
           if (picked) {
             soundEngine.playPowerUp();
@@ -903,7 +954,7 @@ export const Player: React.FC = () => {
         pos.current.x - level.idolPosition[0],
         playerCenterY - level.idolPosition[1]
       );
-      if (dist < 1.25) {
+      if (dist < 1.35) {
         soundEngine.playIdolPickup();
         store.collectIdol();
         vfxBus.emitScreenFlash('#facc15', 0.25);
@@ -921,7 +972,7 @@ export const Player: React.FC = () => {
     for (const item of store.healItems) {
       if (!item.collected) {
         const dist = Math.hypot(pos.current.x - item.position[0], playerCenterY - item.position[1]);
-        if (dist < 1.1) {
+        if (dist < 1.35) {
           soundEngine.playHeal();
           const healed = store.collectHealItem(item.id);
           vfxBus.emitSparkle(item.position[0], item.position[1], '#4ade80', 14);

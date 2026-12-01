@@ -115,6 +115,7 @@ export const HUD: React.FC = () => {
   const recentAchievement = useGameStore((s) => s.recentAchievement);
   const selectedSkin = useGameStore((s) => s.selectedSkin);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const mobileControlStyle = useGameStore((s) => s.mobileControlStyle);
   const isMuted = useGameStore((s) => s.isMuted);
   const musicMuted = useGameStore((s) => s.musicMuted);
   const lastRank = useGameStore((s) => s.lastRank);
@@ -131,6 +132,7 @@ export const HUD: React.FC = () => {
   const toggleMute = useGameStore((s) => s.toggleMute);
   const toggleMusicMute = useGameStore((s) => s.toggleMusicMute);
   const toggleGraphicsQuality = useGameStore((s) => s.toggleGraphicsQuality);
+  const toggleMobileControlStyle = useGameStore((s) => s.toggleMobileControlStyle);
 
   const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
 
@@ -686,6 +688,18 @@ export const HUD: React.FC = () => {
                         );
                       })}
                     </div>
+                    <button
+                      type="button"
+                      onClick={toggleMobileControlStyle}
+                      className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                        mobileControlStyle === 'joystick'
+                          ? 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+                          : 'border-white/15 bg-white/5 text-zinc-300'
+                      }`}
+                      title="Alternar controle no celular (Joystick / Setas)"
+                    >
+                      {mobileControlStyle === 'joystick' ? 'Joystick' : 'Setas'}
+                    </button>
                     <button
                       type="button"
                       onClick={toggleGraphicsQuality}

@@ -15,6 +15,7 @@ import {
   createPortalArchTexture,
   createPowerUpTexture,
   createQuicksandTexture,
+  createRollingLogTexture,
   createSecretWallTexture,
   createTotemTexture,
 } from '@/utils/proceduralTextures';
@@ -173,6 +174,7 @@ export const Obstacles: React.FC = () => {
   const portalArchTex = useMemo(() => createPortalArchTexture(), []);
   const dartTex = useMemo(() => createDartTexture(), []);
   const boulderTex = useMemo(() => createBoulderTexture(), []);
+  const rollingLogTex = useMemo(() => createRollingLogTexture(), []);
   const quicksandTex = useMemo(() => createQuicksandTexture(), []);
   const secretWallTex = useMemo(() => createSecretWallTexture(), []);
   const powerUpTextures = useMemo(
@@ -216,6 +218,7 @@ export const Obstacles: React.FC = () => {
       portalArchTex.dispose();
       dartTex.dispose();
       boulderTex.dispose();
+      rollingLogTex.dispose();
       quicksandTex.dispose();
       secretWallTex.dispose();
       Object.values(powerUpTextures).forEach((t) => t.dispose());
@@ -235,6 +238,7 @@ export const Obstacles: React.FC = () => {
     portalArchTex,
     dartTex,
     boulderTex,
+    rollingLogTex,
     quicksandTex,
     secretWallTex,
     powerUpTextures,
@@ -261,6 +265,7 @@ export const Obstacles: React.FC = () => {
   const crocPrevOpen = useRef<boolean[]>([]);
   const logRefs = useRef<(THREE.Group | null)[]>([]);
   const logSpriteRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const rollingDustTimer = useRef<number>(0);
   const tarRefs = useRef<(THREE.Group | null)[]>([]);
   const tarBubbleRefs = useRef<(THREE.Mesh | null)[][]>([]);
   const quicksandRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -276,8 +281,9 @@ export const Obstacles: React.FC = () => {
       (!level.boss || bossHp <= 0)
   );
 
-  useFrame((state) => {
+  useFrame((state, rawDelta) => {
     const t = state.clock.elapsedTime;
+    const dt = Math.min(rawDelta, 0.05);
     const storeState = useGameStore.getState();
     const speedMult = level.speedMultiplier * (storeState.gameMode === 'storm' ? 1.2 : 1.0);
 
@@ -308,17 +314,26 @@ export const Obstacles: React.FC = () => {
       crocPrevOpen.current[i] = jawOpen;
     });
 
+    rollingDustTimer.current -= dt;
+    const emitRollingDust = rollingDustTimer.current <= 0;
+    if (emitRollingDust) rollingDustTimer.current = 0.22;
+
     level.rollingLogs.forEach((log, i) => {
       const g = logRefs.current[i];
       if (g) {
         const span = log.startX - log.endX;
         const cycle = (t * log.speed * speedMult + log.offset * 4) % span;
         g.position.x = log.startX - cycle;
+        if (emitRollingDust && Math.abs(g.position.x - vfxBus.playerX) < 12) {
+          vfxBus.emitDust(g.position.x + 0.18, log.y - 0.34, 1, false);
+        }
       }
       const sp = logSpriteRefs.current[i];
       if (sp) {
-        sp.rotation.z = Math.sin(t * 14 + i) * 0.14;
-        sp.position.y = 0.04 + Math.abs(Math.sin(t * 14 + i)) * 0.06;
+        const radius = 0.42;
+        const omega = (log.speed * speedMult) / radius;
+        sp.rotation.z = t * omega + i;
+        sp.position.y = -0.02 + Math.abs(Math.sin(t * omega * 1.5 + i)) * 0.035;
       }
     });
 
@@ -592,7 +607,7 @@ export const Obstacles: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Troncos Rolantes em Arte Pintada HD + Sombra de Contato */}
+      {/* Troncos Rolantes Cilíndricos com Giro Real 360° + Sombra de Contato */}
       {level.rollingLogs.map((log, i) => (
         <group
           key={log.id}
@@ -602,16 +617,16 @@ export const Obstacles: React.FC = () => {
           position={[log.startX, log.y, 0.26]}
         >
           <mesh position={[0, -0.39, -0.04]}>
-            <planeGeometry args={[1.35, 0.32]} />
+            <planeGeometry args={[1.1, 0.28]} />
             <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
           </mesh>
           <mesh
             ref={(el) => {
               logSpriteRefs.current[i] = el;
             }}
-            material={logMaterial}
           >
-            <planeGeometry args={[1.55, 1.55]} />
+            <planeGeometry args={[1.05, 1.05]} />
+            <meshBasicMaterial map={rollingLogTex} transparent depthWrite={false} />
           </mesh>
         </group>
       ))}

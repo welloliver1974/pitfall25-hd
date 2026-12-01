@@ -3,7 +3,7 @@
 > **Instrução para qualquer IA que for executar este plano:**
 > Este documento é **100% autossuficiente**. Siga as Fases 27 a 30 na ordem abaixo, respeitando as invariantes de performance do projeto e validando tudo antes de empacotar e enviar ao GitHub (`https://github.com/welloliver1974/pitfall25-hd.git`, branch `main`). Ao finalizar tudo, atualize o status abaixo para `✅ CONCLUÍDA` e adicione a Seção 17 em `CHANGELOG_POLIMENTO.md`.
 >
-> **Status Geral:** Fases 27 a 30 `⏳ PENDENTE`
+> **Status Geral:** Fases 27 a 30 `✅ CONCLUÍDA`
 
 ---
 
@@ -41,7 +41,7 @@
 
 ## 📋 Etapas de Implementação
 
-### ⏳ Fase 27 — Limpeza Total de Ilhas Brancas no Explorador (`public/assets/`)
+### ✅ Fase 27 — Limpeza Total de Ilhas Brancas no Explorador (`public/assets/`)
 - **Arquivos alvo:** `public/assets/explorer-sheet.png` (`2×2`), `public/assets/explorer-run-sheet.png` (`4×2`), `public/assets/explorer-action-sheet.png` (`2×2`).
 - **O que fazer:**
   - Escrever e rodar um script C# temporário (via `Add-Type -TypeDefinition` em PowerShell, armazenado na pasta de scratch fora do repo) que faça **análise de componentes conexos 4-direções por célula** em todas as regiões brancas neutras (`min(R,G,B) >= 216 && (max - min) <= 36`):
@@ -54,7 +54,7 @@
 
 ---
 
-### ⏳ Fase 28 — Hitboxes Justas ("Player-Forgiving") & Afundamento Real no Piche e Areia Movediça (`src/components/game/Player.tsx`)
+### ✅ Fase 28 — Hitboxes Justas ("Player-Forgiving") & Afundamento Real no Piche e Areia Movediça (`src/components/game/Player.tsx`)
 1. **Substituir checagem pontual por AABB justa do explorador:**
    - Criar helper local dentro de `useFrame`:
      ```ts
@@ -90,7 +90,7 @@
 
 ---
 
-### ⏳ Fase 29 — Troncos Rolantes Naturais (360° Reais) & Areia Movediça Orgânica
+### ✅ Fase 29 — Troncos Rolantes Naturais (360° Reais) & Areia Movediça Orgânica
 1. **`src/utils/proceduralTextures.ts`:**
    - Adicionar `createRollingLogTexture()`: `256×256` RGBA em vista **cilíndrica frontal/lateral redonda** (casca rugosa sombreada em volta, anéis concêntricos de madeira ligeiramente excêntricos, rachaduras radiais escuras bem visíveis para o olho acompanhar o giro e pequeno tufo de musgo).
    - Refinar `createQuicksandTexture()`: bordas orgânicas irregulares (esfumaçadas para integrar à grama), granulação fina de areia dourada/ocre com sombras internas de funil e estrias de redemoinho naturais no lugar dos anéis lisos atuais.
@@ -108,7 +108,7 @@
 
 ---
 
-### ⏳ Fase 30 — Analógico Virtual (*Joystick*) no Lado Esquerdo, Anti-Volta Mobile & Substepping
+### ✅ Fase 30 — Analógico Virtual (*Joystick*) no Lado Esquerdo, Anti-Volta Mobile & Substepping
 1. **`src/store/gameStore.ts`:**
    - Exportar `export type MobileControlStyle = 'joystick' | 'arrows';`
    - Adicionar `mobileControlStyle: MobileControlStyle;` (padrão `'joystick'`) + `toggleMobileControlStyle: () => void;`.

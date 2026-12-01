@@ -650,37 +650,149 @@ export function createBossTexture(kind: 'croc-king' | 'serpent' | 'totem'): THRE
   return tex;
 }
 
+export function createRollingLogTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256);
+
+    // Casca externa rústica e irregular (torna o giro de 360° visível e natural)
+    ctx.fillStyle = '#3b2412';
+    ctx.strokeStyle = '#190e06';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    for (let a = 0; a <= 48; a++) {
+      const ang = (a / 48) * Math.PI * 2;
+      const bump = 104 + Math.sin(ang * 9) * 3.2 + Math.cos(ang * 5) * 2.2;
+      const px = 128 + Math.cos(ang) * bump;
+      const py = 128 + Math.sin(ang) * bump;
+      if (a === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Miolo da tora cortada em degradê amadeirado quente
+    const woodGrad = ctx.createRadialGradient(120, 122, 10, 128, 128, 92);
+    woodGrad.addColorStop(0, '#f1c77a');
+    woodGrad.addColorStop(0.55, '#cf9448');
+    woodGrad.addColorStop(0.92, '#8c5823');
+    woodGrad.addColorStop(1, '#4c2c12');
+    ctx.fillStyle = woodGrad;
+    ctx.beginPath();
+    ctx.arc(128, 128, 90, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anéis concêntricos levemente excêntricos
+    [16, 30, 44, 59, 74, 84].forEach((r, idx) => {
+      ctx.strokeStyle = idx % 2 === 0 ? 'rgba(92, 52, 18, 0.55)' : 'rgba(130, 78, 30, 0.40)';
+      ctx.lineWidth = idx === 4 ? 3 : 2;
+      ctx.beginPath();
+      ctx.ellipse(126 + (idx % 2) * 2, 128, r, r * 0.96, idx * 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Rachaduras radiais e nós na madeira (marcadores visuais da rotação)
+    ctx.strokeStyle = '#3d220d';
+    ctx.lineWidth = 3.5;
+    [
+      [0.35, 14, 84],
+      [2.25, 10, 78],
+      [4.2, 20, 82],
+    ].forEach(([ang, r0, r1]) => {
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(ang) * r0, 128 + Math.sin(ang) * r0);
+      ctx.quadraticCurveTo(
+        128 + Math.cos(ang + 0.12) * ((r0 + r1) * 0.5),
+        128 + Math.sin(ang + 0.12) * ((r0 + r1) * 0.5),
+        128 + Math.cos(ang) * r1,
+        128 + Math.sin(ang) * r1
+      );
+      ctx.stroke();
+    });
+
+    // Tufos de musgo na casca (ajudam a perceber imediatamente que o tronco está rolando)
+    ctx.fillStyle = '#4d8a2e';
+    [0.8, 2.9, 4.9].forEach((ang) => {
+      ctx.save();
+      ctx.translate(128 + Math.cos(ang) * 97, 128 + Math.sin(ang) * 97);
+      ctx.rotate(ang + Math.PI / 2);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createQuicksandTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createRadialGradient(128, 64, 12, 128, 64, 120);
-    grad.addColorStop(0, 'rgba(217, 155, 67, 0.96)');
-    grad.addColorStop(0.55, 'rgba(180, 120, 44, 0.92)');
-    grad.addColorStop(0.88, 'rgba(120, 74, 24, 0.72)');
-    grad.addColorStop(1, 'rgba(92, 52, 16, 0)');
-    ctx.fillStyle = grad;
+    ctx.clearRect(0, 0, 256, 128);
+
+    // Borda externa orgânica de terra úmida/folhas misturada ao solo da selva
+    ctx.fillStyle = 'rgba(72, 44, 20, 0.78)';
     ctx.beginPath();
-    ctx.ellipse(128, 64, 122, 56, 0, 0, Math.PI * 2);
+    for (let a = 0; a <= 48; a++) {
+      const ang = (a / 48) * Math.PI * 2;
+      const n = 1 + Math.sin(ang * 7) * 0.06 + Math.cos(ang * 11) * 0.04;
+      const px = 128 + Math.cos(ang) * 120 * n;
+      const py = 64 + Math.sin(ang) * 53 * n;
+      if (a === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(253, 224, 132, 0.55)';
-    ctx.lineWidth = 3;
-    [34, 62, 92].forEach((r) => {
-      ctx.beginPath();
-      ctx.ellipse(128, 64, r, r * 0.44, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    });
+    // Corpo arenoso dourado-ocre com funil afundado no centro
+    const grad = ctx.createRadialGradient(128, 66, 8, 128, 64, 114);
+    grad.addColorStop(0, 'rgba(92, 54, 18, 0.96)');
+    grad.addColorStop(0.24, 'rgba(156, 98, 36, 0.95)');
+    grad.addColorStop(0.58, 'rgba(208, 148, 62, 0.92)');
+    grad.addColorStop(0.88, 'rgba(164, 110, 44, 0.78)');
+    grad.addColorStop(1, 'rgba(92, 56, 22, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(128, 64, 114, 49, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    ctx.strokeStyle = 'rgba(84, 48, 12, 0.65)';
-    ctx.lineWidth = 2.5;
-    [20, 48, 76].forEach((r) => {
+    // Estrias orgânicas de redemoinho (substituindo anéis rígidos tipo "alvo")
+    for (let s = 0; s < 5; s++) {
+      ctx.strokeStyle = s % 2 === 0 ? 'rgba(246, 210, 128, 0.36)' : 'rgba(88, 50, 14, 0.42)';
+      ctx.lineWidth = 2.4;
+      const startA = s * 1.15;
       ctx.beginPath();
-      ctx.ellipse(128, 64, r, r * 0.44, 0, 0.2, Math.PI * 1.6);
+      for (let t = 0; t <= 22; t++) {
+        const frac = t / 22;
+        const rX = 14 + frac * 86;
+        const rY = 7 + frac * 35;
+        const ang = startA + frac * 2.4;
+        const x = 128 + Math.cos(ang) * rX;
+        const y = 64 + Math.sin(ang) * rY;
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
       ctx.stroke();
-    });
+    }
+
+    // Granulação determinística da areia
+    for (let g = 0; g < 160; g++) {
+      const ang = (g * 2.39996) % (Math.PI * 2);
+      const rFrac = Math.sqrt(((g * 37) % 100) / 100);
+      const gx = 128 + Math.cos(ang) * rFrac * 102;
+      const gy = 64 + Math.sin(ang) * rFrac * 42;
+      ctx.fillStyle = g % 3 === 0 ? 'rgba(255, 232, 165, 0.45)' : 'rgba(72, 40, 12, 0.35)';
+      ctx.fillRect(gx, gy, 2.2, 1.8);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

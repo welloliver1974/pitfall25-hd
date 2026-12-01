@@ -6,6 +6,7 @@ export type GameMode = 'classic' | 'storm' | 'endless';
 export type RankGrade = 'S' | 'A' | 'B' | 'C';
 export type ExplorerSkin = 'classic' | 'night' | 'golden';
 export type GraphicsQuality = 'high' | 'low';
+export type MobileControlStyle = 'joystick' | 'arrows';
 export type AchievementId =
   | 'first_idol'
   | 'boss_slayer'
@@ -143,6 +144,7 @@ interface GameState {
   recentAchievement: AchievementId | null;
   selectedSkin: ExplorerSkin;
   graphicsQuality: GraphicsQuality;
+  mobileControlStyle: MobileControlStyle;
   isMuted: boolean;
   musicMuted: boolean;
   shakeIntensity: number;
@@ -163,6 +165,7 @@ interface GameState {
   toggleMute: () => void;
   toggleMusicMute: () => void;
   toggleGraphicsQuality: () => void;
+  toggleMobileControlStyle: () => void;
   tickTimer: (delta: number) => void;
   collectTreasure: (id: string) => { points: number; combo: number };
   collectSecretBonus: (points?: number) => void;
@@ -213,6 +216,7 @@ export const useGameStore = create<GameState>((set) => ({
   recentAchievement: null,
   selectedSkin: 'classic',
   graphicsQuality: 'high',
+  mobileControlStyle: 'joystick',
   isMuted: false,
   musicMuted: false,
   shakeIntensity: 0,
@@ -354,6 +358,9 @@ export const useGameStore = create<GameState>((set) => ({
 
       const savedQuality = localStorage.getItem('pitfall_graphics_quality');
       const graphicsQuality: GraphicsQuality = savedQuality === 'low' ? 'low' : state.graphicsQuality;
+      const savedControlStyle = localStorage.getItem('pitfall_mobile_control_style');
+      const mobileControlStyle: MobileControlStyle =
+        savedControlStyle === 'arrows' ? 'arrows' : 'joystick';
 
       return {
         highScore: Number.isFinite(saved) && saved > state.highScore ? saved : state.highScore,
@@ -367,6 +374,7 @@ export const useGameStore = create<GameState>((set) => ({
         achievements,
         selectedSkin,
         graphicsQuality,
+        mobileControlStyle,
       };
     }),
 
@@ -391,6 +399,16 @@ export const useGameStore = create<GameState>((set) => ({
         localStorage.setItem('pitfall_graphics_quality', next);
       }
       return { graphicsQuality: next };
+    }),
+
+  toggleMobileControlStyle: () =>
+    set((state) => {
+      const next: MobileControlStyle =
+        state.mobileControlStyle === 'joystick' ? 'arrows' : 'joystick';
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pitfall_mobile_control_style', next);
+      }
+      return { mobileControlStyle: next };
     }),
 
   tickTimer: (delta) =>
