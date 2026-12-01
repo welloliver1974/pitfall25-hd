@@ -10,9 +10,7 @@ export function createChromaSpriteMaterial(
     useNativeAlpha?: boolean;
   }
 ): THREE.ShaderMaterial {
-  const cloned = texture.clone();
-  cloned.needsUpdate = true;
-  cloned.colorSpace = THREE.SRGBColorSpace;
+  texture.colorSpace = THREE.SRGBColorSpace;
 
   const repX = options?.repeat?.[0] ?? 1;
   const repY = options?.repeat?.[1] ?? 1;
@@ -26,7 +24,7 @@ export function createChromaSpriteMaterial(
     depthWrite: false,
     side: THREE.DoubleSide,
     uniforms: {
-      uMap: { value: cloned },
+      uMap: { value: texture },
       uRepeat: { value: new THREE.Vector2(repX, repY) },
       uOffset: { value: new THREE.Vector2(offX, offY) },
       uFlipX: { value: options?.flipX ? 1.0 : 0.0 },

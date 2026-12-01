@@ -30,11 +30,12 @@ export const MobileControls: React.FC = () => {
   // Rastreia botões multi-touch ativos por pointerId (impede travamento/sobrescrita)
   const activeButtonsRef = useRef<Map<number, Array<keyof MobileInputState>>>(new Map());
 
-  const syncButtonInputs = useCallback(() => {
-    const merged: Partial<MobileInputState> =
-      mobileControlStyle === 'arrows'
-        ? { left: false, right: false, up: false, down: false, jump: false }
-        : { down: false, jump: false };
+  // Unifica estado do analógico esquerdo + botões da direita por OR lógico (sem cancelar um ao outro)
+  const commitMobileInput = useCallback(() => {
+    const merged: MobileInputState =
+      mobileControlStyle === 'joystick'
+        ? { ...lastStickDirRef.current, jump: false }
+        : { left: false, right: false, up: false, down: false, jump: false };
 
     activeButtonsRef.current.forEach((keys) => {
       for (const k of keys) {
@@ -52,9 +53,9 @@ export const MobileControls: React.FC = () => {
     const prev = lastStickDirRef.current;
     if (prev.left || prev.right || prev.up || prev.down) {
       lastStickDirRef.current = { left: false, right: false, up: false, down: false };
-      setMobileInput({ left: false, right: false, up: false, down: false });
+      commitMobileInput();
     }
-  }, [setMobileInput]);
+  }, [commitMobileInput]);
 
   const resetAllInputs = useCallback(() => {
     activeButtonsRef.current.clear();
@@ -128,14 +129,14 @@ export const MobileControls: React.FC = () => {
       prev.down !== next.down
     ) {
       lastStickDirRef.current = next;
-      setMobileInput(next);
+      commitMobileInput();
     }
   };
 
   const bindBtn = (keys: Array<keyof MobileInputState>) => {
     const releasePointer = (pointerId: number) => {
       if (activeButtonsRef.current.delete(pointerId)) {
-        syncButtonInputs();
+        commitMobileInput();
       }
     };
 
@@ -144,7 +145,7 @@ export const MobileControls: React.FC = () => {
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
         activeButtonsRef.current.set(e.pointerId, keys);
-        syncButtonInputs();
+        commitMobileInput();
       },
       onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => releasePointer(e.pointerId),
       onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => releasePointer(e.pointerId),

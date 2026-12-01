@@ -70,6 +70,14 @@ export const Player: React.FC = () => {
     [explorerExtraActionTex]
   );
 
+  useEffect(() => {
+    return () => {
+      actionMaterial.dispose();
+      runMaterial.dispose();
+      extraActionMaterial.dispose();
+    };
+  }, [actionMaterial, runMaterial, extraActionMaterial]);
+
   const pos = useRef(new THREE.Vector3(2, 0.2, 0.3));
   const vel = useRef(new THREE.Vector3(0, 0, 0));
   const facing = useRef<number>(1);
@@ -102,6 +110,7 @@ export const Player: React.FC = () => {
   const squashX = useRef<number>(1);
   const squashY = useRef<number>(1);
   const prevInputX = useRef<number>(0);
+  const camLookAhead = useRef<number>(2.1);
   const checkpointX = useRef<number>(level.safeCheckpoints[0] ?? 2);
   const lastLevelIdRef = useRef<number>(level.id);
   const endlessLapOffset = useRef<number>(0);
@@ -188,10 +197,12 @@ export const Player: React.FC = () => {
     squashY.current = 1;
     prevInputX.current = 0;
     prevMobileJump.current = false;
+    camLookAhead.current = 2.1;
     if (!isFreshStart) {
+      camera.position.x = THREE.MathUtils.clamp(checkpointX.current + 2.1, 4.5, level.worldMaxX - 4.5);
       vfxBus.emitFloatingText('PONTO SEGURO!', '#fde047', checkpointX.current, 1.55);
     }
-  }, [resetSignal, level]);
+  }, [resetSignal, level, camera]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -327,9 +338,11 @@ export const Player: React.FC = () => {
           sameVineCooldown.current = 0.45;
           otherVineCooldown.current = 0.11;
           jumpBufferTimer.current = 0;
-          const launchVx =
+          let launchVx =
             THREE.MathUtils.clamp(Math.cos(angle) * angularVel * vine.length * 1.15, -6.5, 6.5) +
             inputX * 3.8;
+          if (inputX > 0) launchVx = Math.max(launchVx, 4.6);
+          else if (inputX < 0) launchVx = Math.min(launchVx, -4.6);
           vel.current.set(launchVx, 10.2, 0);
           soundEngine.playJump();
         }
@@ -1114,7 +1127,8 @@ export const Player: React.FC = () => {
         }
       }
 
-      if (floorY !== null && !attachedVineId.current && !onLadder.current) {
+      const sinkingShadow = pos.current.y < -0.02 && floorY === 0;
+      if (floorY !== null && !sinkingShadow && !attachedVineId.current && !onLadder.current) {
         const heightAbove = Math.max(0, pos.current.y - floorY);
         const scale = THREE.MathUtils.clamp(1 - heightAbove * 0.22, 0.32, 1.0);
         shadowMeshRef.current.visible = heightAbove < 3.8;
@@ -1127,8 +1141,9 @@ export const Player: React.FC = () => {
     }
 
     // 6. CÂMERA CINEMATOGRÁFICA SUAVE COM LIMITES DO MUNDO
+    camLookAhead.current = THREE.MathUtils.lerp(camLookAhead.current, facing.current * 2.1, dt * 2.4);
     const targetCamX = THREE.MathUtils.clamp(
-      pos.current.x + facing.current * 2.4,
+      pos.current.x + camLookAhead.current,
       4.5,
       level.worldMaxX - 4.5
     );

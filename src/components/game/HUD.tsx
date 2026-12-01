@@ -145,10 +145,15 @@ export const HUD: React.FC = () => {
     loadHighScore();
   }, [loadHighScore]);
 
-  // Auto-pausa quando a janela ou aba vai para segundo plano
+  // Auto-pausa + suspensão de áudio quando a janela ou aba vai para segundo plano
   useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden) pauseGame();
+      if (document.hidden) {
+        pauseGame();
+        soundEngine.suspend();
+      } else {
+        soundEngine.resume();
+      }
     };
     const onBlur = () => pauseGame();
     document.addEventListener('visibilitychange', onVisibility);

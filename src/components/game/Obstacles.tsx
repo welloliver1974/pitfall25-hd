@@ -17,6 +17,7 @@ import {
   createQuicksandTexture,
   createRollingLogTexture,
   createSecretWallTexture,
+  createStaticLogMossTexture,
   createTotemTexture,
 } from '@/utils/proceduralTextures';
 import { getContactShadowTexture } from '@/utils/shadowTexture';
@@ -175,6 +176,7 @@ export const Obstacles: React.FC = () => {
   const dartTex = useMemo(() => createDartTexture(), []);
   const boulderTex = useMemo(() => createBoulderTexture(), []);
   const rollingLogTex = useMemo(() => createRollingLogTexture(), []);
+  const staticLogMossTex = useMemo(() => createStaticLogMossTexture(), []);
   const quicksandTex = useMemo(() => createQuicksandTexture(), []);
   const secretWallTex = useMemo(() => createSecretWallTexture(), []);
   const powerUpTextures = useMemo(
@@ -219,6 +221,7 @@ export const Obstacles: React.FC = () => {
       dartTex.dispose();
       boulderTex.dispose();
       rollingLogTex.dispose();
+      staticLogMossTex.dispose();
       quicksandTex.dispose();
       secretWallTex.dispose();
       Object.values(powerUpTextures).forEach((t) => t.dispose());
@@ -239,6 +242,7 @@ export const Obstacles: React.FC = () => {
     dartTex,
     boulderTex,
     rollingLogTex,
+    staticLogMossTex,
     quicksandTex,
     secretWallTex,
     powerUpTextures,
@@ -330,10 +334,10 @@ export const Obstacles: React.FC = () => {
       }
       const sp = logSpriteRefs.current[i];
       if (sp) {
-        const radius = 0.42;
+        const radius = 0.48;
         const omega = (log.speed * speedMult) / radius;
         sp.rotation.z = t * omega + i;
-        sp.position.y = -0.02 + Math.abs(Math.sin(t * omega * 1.5 + i)) * 0.035;
+        sp.position.y = 0.04 + Math.abs(Math.sin(t * omega * 1.5 + i)) * 0.035;
       }
     });
 
@@ -548,16 +552,16 @@ export const Obstacles: React.FC = () => {
               <planeGeometry args={[1.15, vine.length]} />
             </mesh>
             <mesh position={[0, -vine.length + 0.4, 0.04]}>
-              <sphereGeometry args={[0.13, 8, 8]} />
+              <sphereGeometry args={[0.055, 8, 8]} />
               <meshStandardMaterial
                 ref={(el) => {
                   vineTipMatRefs.current[i] = el;
                 }}
                 color="#a3e635"
                 emissive="#a3e635"
-                emissiveIntensity={0.6}
+                emissiveIntensity={0.45}
                 transparent
-                opacity={0.45}
+                opacity={0.26}
                 roughness={0.4}
               />
             </mesh>
@@ -617,7 +621,7 @@ export const Obstacles: React.FC = () => {
           position={[log.startX, log.y, 0.26]}
         >
           <mesh position={[0, -0.39, -0.04]}>
-            <planeGeometry args={[1.1, 0.28]} />
+            <planeGeometry args={[1.28, 0.30]} />
             <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
           </mesh>
           <mesh
@@ -625,7 +629,7 @@ export const Obstacles: React.FC = () => {
               logSpriteRefs.current[i] = el;
             }}
           >
-            <planeGeometry args={[1.05, 1.05]} />
+            <planeGeometry args={[1.22, 1.22]} />
             <meshBasicMaterial map={rollingLogTex} transparent depthWrite={false} />
           </mesh>
         </group>
@@ -664,7 +668,7 @@ export const Obstacles: React.FC = () => {
         </group>
       ))}
 
-      {/* Troncos Caídos Parados (Clássico Atari: pular sem perder tempo!) */}
+      {/* Troncos Caídos Parados com Mato e Raízes na Base (Clássico Atari) */}
       {level.staticLogs?.map((slog) => (
         <group key={slog.id} position={[slog.x, slog.y, 0.26]}>
           <mesh position={[0, -0.39, -0.04]}>
@@ -673,6 +677,10 @@ export const Obstacles: React.FC = () => {
           </mesh>
           <mesh material={logMaterial}>
             <planeGeometry args={[1.5, 1.5]} />
+          </mesh>
+          <mesh position={[0, -0.14, 0.03]}>
+            <planeGeometry args={[1.45, 0.72]} />
+            <meshBasicMaterial map={staticLogMossTex} transparent depthWrite={false} />
           </mesh>
         </group>
       ))}

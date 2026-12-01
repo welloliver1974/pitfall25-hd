@@ -39,6 +39,18 @@ class SoundEngine {
     this.musicMuted = muted;
   }
 
+  public suspend() {
+    if (this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend();
+    }
+  }
+
+  public resume() {
+    if (this.ctx && !this.isMuted && this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+  }
+
   public startAmbience() {
     const ctx = this.initContext();
     if (!ctx || this.ambienceStarted) return;

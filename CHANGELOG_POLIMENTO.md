@@ -404,3 +404,23 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 29 — Visual de Troncos & Areia Movediça:** troncos rolantes ganharam textura cilíndrica girando 360° reais e a areia movediça ganhou borda terrosa orgânica.
 - **Fase 30 — Controle Mobile & Anti-Volta:** adicionado Analógico Virtual (*Joystick*) no lado esquerdo como padrão, botão de Pulo puro sem disparo acidental de escada e checkpoints atualizados em qualquer altura.
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+
+---
+
+## 18. Auditoria Geral V8 (Fases 31–34) — Spritesheets 100% Limpas, GPU/Áudio, Câmera Suave & Troncos Distintos
+
+### Arquivos alterados
+- `public/assets/obstacles-extra-sheet.png`, `public/assets/treasures-sheet.png`, `public/assets/props-v2-sheet.png` e `public/assets/tiles-surface.png` *(limpeza de ilhas brancas fechadas entre degraus da escada, cobra, furo do anel de diamante, raízes e moitas)*
+- `src/utils/proceduralTextures.ts` *(novo `createStaticLogMossTexture()` e contraste reforçado no musgo de `createRollingLogTexture()`)*
+- `src/components/game/Obstacles.tsx` *(troncos rolantes em `1.22×1.22` com giro 360° mais visível, troncos parados diferenciados com mato/raízes na base e ponta do cipó suavizada)*
+- `src/components/game/MobileControls.tsx` *(unificação por `commitMobileInput()` com OR lógico entre analógico esquerdo e botões da direita)*
+- `src/utils/chromaKeyMaterial.ts` *(removido `texture.clone()` eliminando clones órfãos de textura na VRAM)*
+- `src/utils/soundEngine.ts` & `src/components/game/HUD.tsx` *(adicionados `suspend()` e `resume()` no `AudioContext` ligados a `visibilitychange`)*
+- `src/components/game/Player.tsx` *(dispose dos materiais do explorador, `camLookAhead` suave ao virar, salto garantido no cipó e sombra oculta ao afundar)*
+- `PLAN_V8_AUDITORIA_GERAL.md` *(novo — marcado como `✅ CONCLUÍDA`)*
+
+### Mudanças aplicadas
+- **Fase 31 — Sprites & Distinção de Troncos:** todas as 10 planilhas do jogo sem bolsões brancos fechados; troncos rolantes `360°` maiores (`1.22×1.22`) distintos dos troncos caídos parados com mato na base.
+- **Fase 32 — Câmera, Cipó & Multi-touch:** câmera antecipa o olhar suavemente sem tranco, salto do cipó garante impulso mínimo na direção escolhida, e Joystick + botões da direita não se anulam.
+- **Fase 33 — VRAM & Bateria Mobile:** sem clonagem extra de texturas nos shaders e suspensão imediata do `AudioContext` em segundo plano.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.

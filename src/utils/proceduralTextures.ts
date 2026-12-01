@@ -715,16 +715,58 @@ export function createRollingLogTexture(): THREE.CanvasTexture {
     });
 
     // Tufos de musgo na casca (ajudam a perceber imediatamente que o tronco está rolando)
-    ctx.fillStyle = '#4d8a2e';
+    ctx.fillStyle = '#5da438';
+    ctx.strokeStyle = '#1b3a0e';
+    ctx.lineWidth = 2;
     [0.8, 2.9, 4.9].forEach((ang) => {
       ctx.save();
       ctx.translate(128 + Math.cos(ang) * 97, 128 + Math.sin(ang) * 97);
       ctx.rotate(ang + Math.PI / 2);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 16, 6.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 18, 7.5, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createStaticLogMossTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 128);
+    // Raízes finas e tufo de samambaia na base do tronco caído parado
+    ctx.strokeStyle = '#3d2814';
+    ctx.lineWidth = 3.5;
+    [48, 92, 148, 196].forEach((rx, idx) => {
+      ctx.beginPath();
+      ctx.moveTo(rx, 86);
+      ctx.quadraticCurveTo(rx + (idx % 2 === 0 ? -12 : 12), 104, rx + (idx % 2 === 0 ? -20 : 18), 118);
+      ctx.stroke();
+    });
+
+    const tufts = [
+      { x: 42, y: 102, w: 32, h: 16, c: '#2e6b22' },
+      { x: 74, y: 98, w: 26, h: 18, c: '#489330' },
+      { x: 122, y: 104, w: 34, h: 15, c: '#29601e' },
+      { x: 168, y: 99, w: 28, h: 17, c: '#4ea334' },
+      { x: 204, y: 103, w: 30, h: 15, c: '#2d6820' },
+    ];
+    for (const tf of tufts) {
+      ctx.fillStyle = tf.c;
+      ctx.strokeStyle = '#0e2409';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(tf.x, tf.y, tf.w * 0.5, tf.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
