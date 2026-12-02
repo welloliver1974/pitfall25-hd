@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   X,
   SlidersHorizontal,
+  Move,
 } from 'lucide-react';
 import {
   ACHIEVEMENT_LABELS,
@@ -126,6 +127,7 @@ export const HUD: React.FC = () => {
   const masterVolume = useGameStore((s) => s.masterVolume);
   const musicVolume = useGameStore((s) => s.musicVolume);
   const mobileControlsConfig = useGameStore((s) => s.mobileControlsConfig);
+  const isEditingControls = useGameStore((s) => s.isEditingControls);
   const lastRank = useGameStore((s) => s.lastRank);
   const leaderboard = useGameStore((s) => s.leaderboard);
   const setGameMode = useGameStore((s) => s.setGameMode);
@@ -143,6 +145,7 @@ export const HUD: React.FC = () => {
   const setMusicVolume = useGameStore((s) => s.setMusicVolume);
   const updateMobileControlsConfig = useGameStore((s) => s.updateMobileControlsConfig);
   const resetMobileControlsConfig = useGameStore((s) => s.resetMobileControlsConfig);
+  const setEditingControls = useGameStore((s) => s.setEditingControls);
   const toggleGraphicsQuality = useGameStore((s) => s.toggleGraphicsQuality);
   const toggleMobileControlStyle = useGameStore((s) => s.toggleMobileControlStyle);
 
@@ -618,7 +621,7 @@ export const HUD: React.FC = () => {
       </div>
 
       {/* Overlays: Menu / Pausa / Vitória / Game Over */}
-      {status !== 'playing' && (
+      {status !== 'playing' && !isEditingControls && (
         <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-black/35 p-2 sm:p-4">
           <div
             className={`relative max-h-[92dvh] w-full overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/92 p-5 text-center shadow-2xl backdrop-blur-lg sm:p-6 [@media(max-height:520px)]:p-3 ${
@@ -629,18 +632,21 @@ export const HUD: React.FC = () => {
           >
             {status === 'menu' && (
               <div className="grid grid-cols-1 [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowSettingsModal(true)}
-                  className="absolute right-3 top-3 flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold text-zinc-200 transition hover:bg-white/20"
-                  title="Configurações de Volume e Controles Touch"
-                >
-                  <SlidersHorizontal className="h-3 w-3 text-amber-300" />
-                  <span>Config</span>
-                </button>
                 <div>
-                  <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40 [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8">
-                    <Compass className="h-6 w-6 [@media(max-height:520px)]:h-4 [@media(max-height:520px)]:w-4" />
+                  <div className="mb-2 grid grid-cols-3 items-center [@media(max-height:520px)]:mb-1">
+                    <div />
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8">
+                      <Compass className="h-6 w-6 [@media(max-height:520px)]:h-4 [@media(max-height:520px)]:w-4" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSettingsModal(true)}
+                      className="flex items-center gap-1 justify-self-end rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold text-zinc-200 transition hover:bg-white/20"
+                      title="Configurações de Volume e Controles Touch"
+                    >
+                      <SlidersHorizontal className="h-3 w-3 text-amber-300" />
+                      <span>Config</span>
+                    </button>
                   </div>
 
                   <h1 className="mb-1 text-2xl font-black tracking-wide text-amber-400 sm:text-3xl [@media(max-height:520px)]:text-lg">
@@ -1103,7 +1109,7 @@ export const HUD: React.FC = () => {
       )}
 
       {/* Modal de Configurações: Volume Interno & Controles Touch */}
-      {showSettingsModal && (status === 'menu' || status === 'paused') && (
+      {showSettingsModal && !isEditingControls && (status === 'menu' || status === 'paused') && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-2.5 backdrop-blur-sm">
           <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/95 p-4 text-left shadow-2xl [@media(max-height:520px)]:p-3">
             <div className="mb-3 flex items-center justify-between border-b border-amber-500/20 pb-2 [@media(max-height:520px)]:mb-2">
@@ -1248,68 +1254,22 @@ export const HUD: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
-                    <span>Altura (da base)</span>
-                    <span className="font-bold text-amber-300">
-                      {mobileControlsConfig.bottomOffset}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={80}
-                    step={4}
-                    value={mobileControlsConfig.bottomOffset}
-                    onChange={(e) =>
-                      updateMobileControlsConfig({ bottomOffset: Number(e.target.value) })
-                    }
-                    className="h-2 w-full cursor-pointer accent-amber-400"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingControls(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 shadow transition hover:brightness-110"
+                >
+                  <Move className="h-3.5 w-3.5" />
+                  <span>Posicionar na Tela (Arrastar)</span>
+                </button>
 
-                <div>
-                  <div className="flex items-center justify-between text-[11px] text-zinc-200">
-                    <span>Margem Lateral</span>
-                    <span className="font-bold text-amber-300">
-                      {mobileControlsConfig.sideOffset}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={64}
-                    step={4}
-                    value={mobileControlsConfig.sideOffset}
-                    onChange={(e) =>
-                      updateMobileControlsConfig({ sideOffset: Number(e.target.value) })
-                    }
-                    className="h-2 w-full cursor-pointer accent-amber-400"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateMobileControlsConfig({ swapSides: !mobileControlsConfig.swapSides })
-                    }
-                    className={`flex-1 rounded-lg border py-1 text-[11px] font-bold transition ${
-                      mobileControlsConfig.swapSides
-                        ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                        : 'border-white/15 bg-white/5 text-zinc-300'
-                    }`}
-                  >
-                    Inverter Lados: {mobileControlsConfig.swapSides ? 'Sim' : 'Não'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetMobileControlsConfig}
-                    className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-zinc-300 transition hover:bg-white/15"
-                  >
-                    <RotateCcw className="h-3 w-3" /> Padrão
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={resetMobileControlsConfig}
+                  className="flex w-full items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-zinc-300 transition hover:bg-white/15"
+                >
+                  <RotateCcw className="h-3 w-3" /> Restaurar Padrão
+                </button>
               </div>
             </div>
           </div>

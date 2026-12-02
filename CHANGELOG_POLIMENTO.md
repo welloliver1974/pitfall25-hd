@@ -492,6 +492,6 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 
 ### Mudanças aplicadas
 - **Fase 42 — Volume Interno do Jogo:** controle independente de Volume Geral (`0%–100%`) e Volume da Música (`0%–100%`) salvo no `localStorage`, sem depender do volume físico do celular/PC.
-- **Fase 43 — Controles Touch Sob Medida:** ajustes ao vivo de Opacidade (`30%–100%`), Tamanho (`75%–130%`), Altura da base (`0–80px`), Margem lateral (`0–64px`), Inverter Lados (canhoto/destro) e botão Restaurar Padrão.
+- **Fase 43 — Controles Touch Sob Medida + Editor Arrastável (V12.1):** ajustes ao vivo de Opacidade (`30%–100%`) e Tamanho (`75%–130%`), **Editor Visual Interativo** (`Posicionar na Tela (Arrastar)`) para arrastar individualmente Direcional, `↓` e `↑ Pulo` com o dedo/mouse para qualquer ponto da tela, botão **Restaurar Padrão** e alinhamento do botão `Config` no cabeçalho esquerdo do Menu (eliminando sobreposição com `F2. Pântano Sombrio`).
 - **Fase 44 — Cipós Presos em Galhos Reais:** cada cipó agora sai de um nó amarrado em um galho espesso com copa e folhas no topo (alternando lado esquerdo/direito para naturalidade).
 - **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.

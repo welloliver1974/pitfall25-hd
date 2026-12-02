@@ -86,17 +86,23 @@ export interface MobileInputState {
 export interface MobileControlsConfig {
   opacity: number;
   scale: number;
-  bottomOffset: number;
-  sideOffset: number;
-  swapSides: boolean;
+  padX: number;
+  padY: number;
+  downX: number;
+  downY: number;
+  jumpX: number;
+  jumpY: number;
 }
 
 export const DEFAULT_MOBILE_CONTROLS_CONFIG: MobileControlsConfig = {
   opacity: 0.85,
   scale: 1.0,
-  bottomOffset: 12,
-  sideOffset: 12,
-  swapSides: false,
+  padX: 12,
+  padY: 80,
+  downX: 78,
+  downY: 84,
+  jumpX: 90,
+  jumpY: 81,
 };
 
 function toTreasures(level: LevelDefinition): TreasureItem[] {
@@ -175,6 +181,7 @@ interface GameState {
   masterVolume: number;
   musicVolume: number;
   mobileControlsConfig: MobileControlsConfig;
+  isEditingControls: boolean;
   shakeIntensity: number;
   invulnerableTimer: number;
   mobileInput: MobileInputState;
@@ -196,6 +203,7 @@ interface GameState {
   setMusicVolume: (vol: number) => void;
   updateMobileControlsConfig: (partial: Partial<MobileControlsConfig>) => void;
   resetMobileControlsConfig: () => void;
+  setEditingControls: (editing: boolean) => void;
   toggleGraphicsQuality: () => void;
   toggleMobileControlStyle: () => void;
   tickTimer: (delta: number) => void;
@@ -254,6 +262,7 @@ export const useGameStore = create<GameState>((set) => ({
   masterVolume: 0.85,
   musicVolume: 0.75,
   mobileControlsConfig: DEFAULT_MOBILE_CONTROLS_CONFIG,
+  isEditingControls: false,
   shakeIntensity: 0,
   invulnerableTimer: 0,
   mobileInput: { left: false, right: false, up: false, down: false, jump: false },
@@ -422,6 +431,10 @@ export const useGameStore = create<GameState>((set) => ({
         if (rawCtrl) {
           const parsed = JSON.parse(rawCtrl);
           if (parsed && typeof parsed === 'object') {
+            const clampX = (v: unknown, def: number) =>
+              typeof v === 'number' && Number.isFinite(v) ? Math.max(6, Math.min(94, v)) : def;
+            const clampY = (v: unknown, def: number) =>
+              typeof v === 'number' && Number.isFinite(v) ? Math.max(18, Math.min(90, v)) : def;
             mobileControlsConfig = {
               opacity:
                 typeof parsed.opacity === 'number'
@@ -431,18 +444,12 @@ export const useGameStore = create<GameState>((set) => ({
                 typeof parsed.scale === 'number'
                   ? Math.max(0.75, Math.min(1.3, parsed.scale))
                   : DEFAULT_MOBILE_CONTROLS_CONFIG.scale,
-              bottomOffset:
-                typeof parsed.bottomOffset === 'number'
-                  ? Math.max(0, Math.min(80, parsed.bottomOffset))
-                  : DEFAULT_MOBILE_CONTROLS_CONFIG.bottomOffset,
-              sideOffset:
-                typeof parsed.sideOffset === 'number'
-                  ? Math.max(0, Math.min(64, parsed.sideOffset))
-                  : DEFAULT_MOBILE_CONTROLS_CONFIG.sideOffset,
-              swapSides:
-                typeof parsed.swapSides === 'boolean'
-                  ? parsed.swapSides
-                  : DEFAULT_MOBILE_CONTROLS_CONFIG.swapSides,
+              padX: clampX(parsed.padX, DEFAULT_MOBILE_CONTROLS_CONFIG.padX),
+              padY: clampY(parsed.padY, DEFAULT_MOBILE_CONTROLS_CONFIG.padY),
+              downX: clampX(parsed.downX, DEFAULT_MOBILE_CONTROLS_CONFIG.downX),
+              downY: clampY(parsed.downY, DEFAULT_MOBILE_CONTROLS_CONFIG.downY),
+              jumpX: clampX(parsed.jumpX, DEFAULT_MOBILE_CONTROLS_CONFIG.jumpX),
+              jumpY: clampY(parsed.jumpY, DEFAULT_MOBILE_CONTROLS_CONFIG.jumpY),
             };
           }
         }
@@ -529,6 +536,8 @@ export const useGameStore = create<GameState>((set) => ({
       }
       return { mobileControlsConfig: DEFAULT_MOBILE_CONTROLS_CONFIG };
     }),
+
+  setEditingControls: (editing) => set({ isEditingControls: editing }),
 
   toggleGraphicsQuality: () =>
     set((state) => {
