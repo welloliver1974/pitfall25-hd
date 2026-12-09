@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run build",
+    "verify:fast": "npm run typecheck"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.3",
