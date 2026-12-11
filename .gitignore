@@ -32,3 +32,6 @@ branding/
 
 # Cache do tsc (gerado a cada build)
 tsconfig.tsbuildinfo
+
+# Pacotes de publicacao gerados (zip do itch.io)
+dist/
