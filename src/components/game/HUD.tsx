@@ -746,17 +746,17 @@ export const HUD: React.FC = () => {
                   <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-amber-500/20 bg-black/40 p-2 text-left text-[10px] text-zinc-300 [@media(max-height:520px)]:hidden">
                     {/* Teclado: padrão visível; esconde só quando o aparelho declara toque */}
                     <div className="col-span-2 grid grid-cols-2 gap-1 [@media(pointer:coarse)]:hidden">
-                      <div><span className="font-bold text-amber-300">←/→ A/D:</span> Correr</div>
-                      <div><span className="font-bold text-amber-300">Espaço / W:</span> Pular</div>
-                      <div><span className="font-bold text-amber-300">W / S:</span> Escadas</div>
-                      <div><span className="font-bold text-amber-300">Correr + ↓:</span> Slide</div>
+                      <div><span className="font-bold text-amber-300">{t.keyRun}</span> {t.ctrlRun}</div>
+                      <div><span className="font-bold text-amber-300">{t.keyJump}</span> {t.ctrlJump}</div>
+                      <div><span className="font-bold text-amber-300">{t.keyLadders}</span> {t.ctrlLadders}</div>
+                      <div><span className="font-bold text-amber-300">{t.keySlide}</span> {t.ctrlSlide}</div>
                     </div>
                     {/* Toque: aparece só em aparelho de toque */}
                     <div className="col-span-2 hidden gap-1 [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:grid-cols-2">
-                      <div><span className="font-bold text-amber-300">Joystick:</span> Arraste para andar</div>
-                      <div><span className="font-bold text-amber-300">Botão ↑:</span> Pular / Escada</div>
-                      <div><span className="font-bold text-amber-300">Botão ↓:</span> Deslizar</div>
-                      <div><span className="font-bold text-amber-300">Botão ▶:</span> Correr</div>
+                      <div><span className="font-bold text-amber-300">{t.ctrlJoystick}</span> {t.ctrlDragToMove}</div>
+                      <div><span className="font-bold text-amber-300">{t.ctrlBtnUp}</span> {t.ctrlJumpLadder}</div>
+                      <div><span className="font-bold text-amber-300">{t.ctrlBtnDown}</span> {t.ctrlSlideShort}</div>
+                      <div><span className="font-bold text-amber-300">{t.ctrlBtnRight}</span> {t.ctrlRunShort}</div>
                     </div>
                   </div>
 
