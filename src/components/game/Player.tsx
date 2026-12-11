@@ -11,6 +11,7 @@ import { createChromaSpriteMaterial } from '@/utils/chromaKeyMaterial';
 import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
 import { getLevelData, WORLD_MIN_X } from './levelData';
+import { getCameraProfile } from './cameraProfile';
 
 const RUN_CYCLE_OFFSETS: [number, number][] = [
   [0.0, 0.5],
@@ -208,10 +209,20 @@ export const Player: React.FC = () => {
     prevMobileJump.current = false;
     camLookAhead.current = 2.1;
     if (!isFreshStart) {
-      camera.position.x = THREE.MathUtils.clamp(checkpointX.current + 2.1, 4.5, level.worldMaxX - 4.5);
+      // 2.1 era o offset fixo antigo; com perfil de câmera o valor muda por tela.
+      const perfilCheckpoint = getCameraProfile(size.width / size.height, size.height < 520);
+      const pisoCheckpoint = Math.min(
+        4.5,
+        WORLD_MIN_X + 0.38 * perfilCheckpoint.visibleWidth
+      );
+      camera.position.x = THREE.MathUtils.clamp(
+        checkpointX.current + perfilCheckpoint.offsetX,
+        pisoCheckpoint,
+        level.worldMaxX - pisoCheckpoint
+      );
       vfxBus.emitFloatingText('PONTO SEGURO!', '#fde047', checkpointX.current, 1.55);
     }
-  }, [resetSignal, level, camera]);
+  }, [resetSignal, level, camera, size]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -1289,11 +1300,33 @@ export const Player: React.FC = () => {
     }
 
     // 6. CÂMERA CINEMATOGRÁFICA SUAVE COM LIMITES DO MUNDO
-    camLookAhead.current = THREE.MathUtils.lerp(camLookAhead.current, facing.current * 2.1, dt * 2.4);
+    // O look-ahead acompanha a direção do movimento. O alcance máximo vinha fixo
+    // em 2.1, o que em tela retrato empurrava o jogador para fora do campo (a
+    // largura visível ali é ~4.8u). Agora o teto vem do perfil de câmera, que
+    // preserva o 2.1 no desktop e encolhe proporcionalmente no celular.
+    const perfilAspect = getCameraProfile(size.width / size.height, size.height < 520, false);
+    const lookAheadMax = Math.min(2.1, perfilAspect.offsetX * 0.55);
+    camLookAhead.current = THREE.MathUtils.lerp(
+      camLookAhead.current,
+      facing.current * lookAheadMax,
+      dt * 2.4
+    );
+    // O piso do clamp era 4.5 fixo — valor que só faz sentido no desktop, onde a
+    // largura visível é 18.46u. Em retrato a largura é 4.78u: a câmera parava em
+    // 4.5 e o jogador (que pode ir até WORLD_MIN_X = -2) caía fora da tela.
+    //
+    // A restrição correta: o jogador, na posição mais à esquerda do mundo, tem que
+    // ficar a pelo menos MARGEM_BORDA da largura da tela a partir da borda.
+    //   camX <= WORLD_MIN_X + MARGEM_BORDA * larguraVisivel
+    // No desktop isso dá 5.01, então o min(4.5, ...) preserva o 4.5 histórico.
+    // No retrato dá -0.18: a câmera pode ir um pouco à esquerda de zero, o que é
+    // necessário para o jogador na borda do mundo não sumir.
+    const margemBorda = 0.38;
+    const pisoCameraX = Math.min(4.5, WORLD_MIN_X + margemBorda * perfilAspect.visibleWidth);
     const targetCamX = THREE.MathUtils.clamp(
       pos.current.x + camLookAhead.current,
-      4.5,
-      level.worldMaxX - 4.5
+      pisoCameraX,
+      level.worldMaxX - pisoCameraX
     );
     const caveBlend = THREE.MathUtils.clamp((-pos.current.y - 0.6) / 2.2, 0, 1);
     const targetCamY = THREE.MathUtils.lerp(
@@ -1302,11 +1335,13 @@ export const Player: React.FC = () => {
       caveBlend
     );
     const isCompactLandscape = size.height < 520;
-    const targetCamZ = THREE.MathUtils.lerp(
-      isCompactLandscape ? 13.8 : 12.8,
-      isCompactLandscape ? 12.2 : 11.4,
-      caveBlend
-    );
+    // Dois perfis (superfície e caverna) para manter a transição suave que já
+    // existia: antes era lerp(12.8, 11.4, caveBlend), agora o mesmo lerp com os
+    // valores vindos do perfil por proporção.
+    const aspectAtual = size.width / size.height;
+    const zSuperficie = getCameraProfile(aspectAtual, isCompactLandscape, false).z;
+    const zCaverna = getCameraProfile(aspectAtual, isCompactLandscape, true).z;
+    const targetCamZ = THREE.MathUtils.lerp(zSuperficie, zCaverna, caveBlend);
 
     const boulderShake = vfxBus.boulderActive ? 0.06 : 0;
     const totalShake = store.shakeIntensity + boulderShake;
