@@ -12,6 +12,7 @@ import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
 import { getLevelData, WORLD_MIN_X } from './levelData';
 import { getCameraProfile } from './cameraProfile';
+import { strings, getBossName, type Strings } from '@/i18n/strings';
 
 const RUN_CYCLE_OFFSETS: [number, number][] = [
   [0.0, 0.5],
@@ -24,6 +25,8 @@ const RUN_CYCLE_OFFSETS: [number, number][] = [
 
 export const Player: React.FC = () => {
   const { camera, size } = useThree();
+  const language = useGameStore((s) => s.language);
+  const i18n: Strings = strings[language];
   const spriteMeshRef = useRef<THREE.Mesh>(null);
   const shadowMeshRef = useRef<THREE.Mesh>(null);
   const shadowMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -220,7 +223,7 @@ export const Player: React.FC = () => {
         pisoCheckpoint,
         level.worldMaxX - pisoCheckpoint
       );
-      vfxBus.emitFloatingText('PONTO SEGURO!', '#fde047', checkpointX.current, 1.55);
+      vfxBus.emitFloatingText(i18n.msgSafePoint, '#fde047', checkpointX.current, 1.55);
     }
   }, [resetSignal, level, camera, size]);
 
@@ -573,7 +576,7 @@ export const Player: React.FC = () => {
           soundEngine.playDamage();
           triggerHaptic([45, 35, 60]);
           vfxBus.emitScreenFlash('#ef4444', 0.32);
-          vfxBus.emitFloatingText('AFUNDOU!', '#f43f5e', pos.current.x, 0.85);
+          vfxBus.emitFloatingText(i18n.msgSank, '#f43f5e', pos.current.x, 0.85);
           store.damagePlayer(500, true);
         } else {
           // Deslizamento (Slide) ao apertar Baixo correndo rápido
@@ -771,7 +774,7 @@ export const Player: React.FC = () => {
                 vfxBus.activeCheckpoints.add(cp);
                 soundEngine.playCheckpoint();
                 vfxBus.emitSparkle(cp, 1.35, '#4ade80', 14);
-                vfxBus.emitFloatingText('CHECKPOINT!', '#4ade80', cp, 1.85);
+                vfxBus.emitFloatingText(i18n.msgCheckpoint, '#4ade80', cp, 1.85);
               }
             }
           }
@@ -839,7 +842,7 @@ export const Player: React.FC = () => {
         checkpointX.current = 2;
         vfxBus.activeCheckpoints.clear();
         store.resetEndlessLap();
-        vfxBus.emitFloatingText('NOVA VOLTA!', '#34d399', pos.current.x, 1.8);
+        vfxBus.emitFloatingText(i18n.msgNewLap, '#34d399', pos.current.x, 1.8);
       }
     }
 
@@ -860,7 +863,7 @@ export const Player: React.FC = () => {
         triggerHaptic(28);
         store.consumeShield();
         vfxBus.emitSparkle(pos.current.x, pos.current.y + 0.9, '#38bdf8', 18);
-        vfxBus.emitFloatingText('ESCUDO!', '#38bdf8', pos.current.x, pos.current.y + 1.5);
+        vfxBus.emitFloatingText(i18n.msgShield, '#38bdf8', pos.current.x, pos.current.y + 1.5);
         vel.current.x = -facing.current * 2.6;
         vel.current.y = 3.8;
         return;
@@ -971,7 +974,7 @@ export const Player: React.FC = () => {
         vfxBus.boulderY = 1.65;
         vfxBus.boulderRot = 0;
         soundEngine.playBoulderRumble();
-        vfxBus.emitFloatingText('CORRA!', '#f97316', pos.current.x, 2.2);
+        vfxBus.emitFloatingText(i18n.msgRun, '#f97316', pos.current.x, 2.2);
       }
 
       if (vfxBus.boulderActive) {
@@ -1023,9 +1026,9 @@ export const Player: React.FC = () => {
             soundEngine.playPowerUp();
             triggerHaptic(16);
             const meta: Record<string, [string, string]> = {
-              shield: ['ESCUDO!', '#38bdf8'],
+              shield: [i18n.msgShield, '#38bdf8'],
               speed: ['VELOCIDADE!', '#fbbf24'],
-              magnet: ['ÍMÃ!', '#f472b6'],
+              magnet: [i18n.msgMagnet, '#f472b6'],
               doublejump: ['PULO DUPLO!', '#a3e635'],
             };
             const [txt, col] = meta[picked];
@@ -1041,7 +1044,7 @@ export const Player: React.FC = () => {
     if (level.boss && store.bossHp > 0) {
       const boss = level.boss;
       if (!store.bossActive && pos.current.x >= boss.arenaMinX - 4) {
-        store.activateBoss(boss.name, boss.maxHp);
+        store.activateBoss(getBossName(language, boss.name), boss.maxHp);
       }
 
       const bSpeed = boss.speed * speedMult * (bossHitCooldown.current > 0 ? 0.65 : 1.0);
@@ -1073,7 +1076,7 @@ export const Player: React.FC = () => {
             triggerHaptic([35, 25, 45]);
             vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#facc15', 28);
             vfxBus.emitFloatingText(
-              'CHEFE DERROTADO! +5000',
+              i18n.msgBossDown,
               '#facc15',
               bossState.current.x,
               boss.y + 2.1
@@ -1082,7 +1085,7 @@ export const Player: React.FC = () => {
             soundEngine.playBossHit();
             triggerHaptic(25);
             vfxBus.emitSparkle(bossState.current.x, boss.y + 1.0, '#fb7185', 14);
-            vfxBus.emitFloatingText('-1 HP!', '#fb7185', bossState.current.x, boss.y + 1.8);
+            vfxBus.emitFloatingText(i18n.msgMinusHp, '#fb7185', bossState.current.x, boss.y + 1.8);
           }
         } else if (bossHitCooldown.current <= 0) {
           triggerNonLethalHit(250);
@@ -1103,7 +1106,7 @@ export const Player: React.FC = () => {
         vfxBus.emitScreenFlash('#facc15', 0.25);
         vfxBus.emitSparkle(level.idolPosition[0], level.idolPosition[1], '#facc15', 22);
         vfxBus.emitFloatingText(
-          'ÍDOLO MAIA! +5000',
+          i18n.msgIdol,
           '#facc15',
           level.idolPosition[0],
           level.idolPosition[1] + 0.9
@@ -1143,10 +1146,10 @@ export const Player: React.FC = () => {
           portalNoticeCooldown.current = 1.8;
           const missing = Math.max(0, level.requiredTreasures - collectedCount);
           const msg = !store.hasIdol
-            ? 'Falta o Ídolo na caverna!'
+            ? i18n.msgNeedIdol
             : missing > 0
               ? `Faltam ${missing} tesouros!`
-              : 'Derrote o Guardião!';
+              : i18n.msgDefeatGuardian;
           vfxBus.emitFloatingText(msg, '#fb7185', level.portalX - 1.2, 2.35);
         }
       }

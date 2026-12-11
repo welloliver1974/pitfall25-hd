@@ -31,8 +31,8 @@ import {
   Move,
 } from 'lucide-react';
 import {
-  ACHIEVEMENT_LABELS,
-  ACHIEVEMENT_DESCRIPTIONS,
+  ACHIEVEMENT_LABEL_KEYS,
+  ACHIEVEMENT_DESC_KEYS,
   AchievementId,
   EXPLORER_SKINS,
   useGameStore,
@@ -42,6 +42,7 @@ import {
 import { soundEngine } from '@/utils/soundEngine';
 import { vfxBus } from '@/utils/vfxBus';
 import { CAMPAIGN_LEVELS, getLevelData, SECTION_WIDTH } from './levelData';
+import { strings, getLevelName, getLevelSubtitle, getBossName, type Strings } from '@/i18n/strings';
 
 const TreasureBadgeIcon: React.FC<{ type: TreasureItem['type'] }> = ({ type }) => {
   if (type === 'money') {
@@ -121,6 +122,8 @@ export const HUD: React.FC = () => {
   const recentAchievement = useGameStore((s) => s.recentAchievement);
   const selectedSkin = useGameStore((s) => s.selectedSkin);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const language = useGameStore((s) => s.language);
+  const t: Strings = strings[language];
   const mobileControlStyle = useGameStore((s) => s.mobileControlStyle);
   const isMuted = useGameStore((s) => s.isMuted);
   const musicMuted = useGameStore((s) => s.musicMuted);
@@ -147,6 +150,7 @@ export const HUD: React.FC = () => {
   const resetMobileControlsConfig = useGameStore((s) => s.resetMobileControlsConfig);
   const setEditingControls = useGameStore((s) => s.setEditingControls);
   const toggleGraphicsQuality = useGameStore((s) => s.toggleGraphicsQuality);
+  const setLanguage = useGameStore((s) => s.setLanguage);
   const toggleMobileControlStyle = useGameStore((s) => s.toggleMobileControlStyle);
 
   const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
@@ -257,12 +261,13 @@ export const HUD: React.FC = () => {
       if (biomeLabelRef.current) {
         if (gameMode === 'endless') {
           biomeLabelRef.current.textContent = `${vfxBus.playerDistance}m · ${
-            inCave ? 'Caverna' : 'Selva'
+            inCave ? t.biomeCave : t.biomeJungle
           }`;
         } else {
-          biomeLabelRef.current.textContent = `F${level.id} · ${screenNum}/${level.totalSections} · ${
-            inCave ? 'Caverna' : 'Selva'
-          }`;
+          biomeLabelRef.current.textContent = `${t.stageLine(level.id, level.totalSections).replace(
+            `1/${level.totalSections}`,
+            `${screenNum}/${level.totalSections}`
+          )} · ${inCave ? t.biomeCave : t.biomeJungle}`;
         }
       }
       if (logWarningRef.current) {
@@ -285,7 +290,7 @@ export const HUD: React.FC = () => {
 
     rafId = requestAnimationFrame(updateHudLive);
     return () => cancelAnimationFrame(rafId);
-  }, [status, level.worldMaxX, level.totalSections, level.id, gameMode]);
+  }, [status, level.worldMaxX, level.totalSections, level.id, gameMode, t]);
 
   const handleStart = () => {
     setShowAchievementsModal(false);
@@ -317,7 +322,7 @@ export const HUD: React.FC = () => {
   const types: TreasureItem['type'][] = ['money', 'silver', 'gold', 'diamond'];
   const comboMultLabel = comboCount >= 4 ? 'x2.0' : comboCount >= 2 ? 'x1.5' : null;
   const controlLabel =
-    mobileControlStyle === 'joystick' ? 'Joystick' : mobileControlStyle === 'dpad' ? 'D-Pad' : 'Setas';
+    mobileControlStyle === 'joystick' ? 'Joystick' : mobileControlStyle === 'dpad' ? 'D-Pad' : t.ctrlArrows;
 
   return (
     <>
@@ -359,14 +364,14 @@ export const HUD: React.FC = () => {
                         ? 'bg-amber-400/25 text-amber-300'
                         : 'bg-white/5 text-zinc-400'
                     }`}
-                    title={hasIdol ? 'Ídolo Maia coletado' : 'Busque o Ídolo Maia na caverna'}
+                    title={hasIdol ? t.hudIdolFound : t.hudIdolMissing}
                   >
                     {hasIdol ? (
                       <Sparkles className="h-2.5 w-2.5 text-amber-300" />
                     ) : (
                       <Lock className="h-2.5 w-2.5" />
                     )}
-                    Ídolo
+                    {t.hudIdol}
                   </span>
                 </>
               ) : (
@@ -415,8 +420,8 @@ export const HUD: React.FC = () => {
                   className="flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-200 [@media(max-height:520px)]:px-1.5 [@media(max-height:520px)]:py-0 [@media(max-height:520px)]:text-[9px]"
                 >
                   {gameMode === 'endless'
-                    ? '0m · Selva'
-                    : `F${level.id} · 1/${level.totalSections} · Selva`}
+                    ? t.endlessBiomeLabel
+                    : t.stageLineBiome(level.id, level.totalSections)}
                 </span>
               )}
               {(gameMode === 'storm' || level.lightningEnabled) && (
@@ -508,7 +513,7 @@ export const HUD: React.FC = () => {
             <div className="pointer-events-auto ml-1 flex items-center gap-1.5 [@media(max-height:520px)]:ml-0.5 [@media(max-height:520px)]:gap-1">
               <button
                 onClick={toggleMusicMute}
-                title={musicMuted ? 'Ativar música tribal' : 'Silenciar música tribal'}
+                title={musicMuted ? t.hudMusicOn : t.hudMusicOff}
                 className={`rounded-lg p-2 transition [@media(max-height:520px)]:p-1.5 ${
                   musicMuted || isMuted
                     ? 'bg-white/5 text-zinc-500 hover:bg-white/10'
@@ -520,7 +525,7 @@ export const HUD: React.FC = () => {
               </button>
               <button
                 onClick={toggleMute}
-                title={isMuted ? 'Ativar áudio' : 'Silenciar tudo'}
+                title={isMuted ? t.hudSoundOn : t.hudSoundOff}
                 className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20 [@media(max-height:520px)]:p-1.5"
                 aria-label="Alternar som"
               >
@@ -546,7 +551,7 @@ export const HUD: React.FC = () => {
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 {hasShield && (
                   <span className="flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-950/80 px-2 py-0.5 text-[10px] font-bold text-sky-300 shadow">
-                    <Shield className="h-3 w-3" /> Escudo
+                    <Shield className="h-3 w-3" /> {t.hudShield}
                   </span>
                 )}
                 {speedTimer > 0 && (
@@ -573,7 +578,7 @@ export const HUD: React.FC = () => {
                   <span className="flex items-center gap-1">
                     <Skull className="h-3 w-3" /> {bossName}
                   </span>
-                  <span className="text-[9px] text-amber-200/80">Pule por cima!</span>
+                  <span className="text-[9px] text-amber-200/80">{t.hudJumpOver}</span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-black/70 ring-1 ring-rose-500/30">
                   <div
@@ -587,13 +592,13 @@ export const HUD: React.FC = () => {
             {showStageBanner && (
               <div className="rounded-2xl border border-amber-400/50 bg-stone-950/85 px-6 py-2 text-center shadow-2xl backdrop-blur-md [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:py-1">
                 <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300/90 [@media(max-height:520px)]:text-[9px]">
-                  {gameMode === 'endless' ? 'Modo Infinito' : `Fase ${level.id} de 4`}
+                  {gameMode === 'endless' ? t.endlessMode : t.stageHeader(level.id)}
                 </div>
                 <div className="text-lg font-black uppercase tracking-wider text-amber-400 sm:text-xl [@media(max-height:520px)]:text-sm">
-                  {level.name}
+                  {getLevelName(language, level.id)}
                 </div>
                 <div className="text-[11px] text-zinc-300 [@media(max-height:520px)]:hidden">
-                  {level.subtitle}
+                  {getLevelSubtitle(language, level.id)}
                 </div>
               </div>
             )}
@@ -603,7 +608,7 @@ export const HUD: React.FC = () => {
         {recentAchievement && (
           <div className="mx-auto mt-1.5 flex w-fit items-center gap-1.5 rounded-full border border-amber-400/70 bg-stone-950/90 px-3 py-1 text-[11px] font-black text-amber-300 shadow-lg backdrop-blur-md">
             <Award className="h-3.5 w-3.5 text-amber-400" />
-            <span>Conquista: {ACHIEVEMENT_LABELS[recentAchievement]}</span>
+            <span>Conquista: {t[ACHIEVEMENT_LABEL_KEYS[recentAchievement]]}</span>
           </div>
         )}
 
@@ -615,7 +620,7 @@ export const HUD: React.FC = () => {
             className="fixed right-4 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-xl border border-rose-500/70 bg-rose-950/85 px-3 py-2 text-xs font-black uppercase tracking-wider text-rose-200 shadow-lg backdrop-blur-sm transition-all duration-150 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1 [@media(max-height:520px)]:text-[10px]"
           >
             <AlertTriangle className="h-4 w-4 animate-pulse text-amber-400" />
-            <span>Tronco!</span>
+            <span>{t.hudLog}</span>
           </div>
         )}
       </div>
@@ -650,15 +655,15 @@ export const HUD: React.FC = () => {
                   </div>
 
                   <h1 className="mb-1 text-2xl font-black tracking-wide text-amber-400 sm:text-3xl [@media(max-height:520px)]:text-lg">
-                    JUNGLE RELIC 2.5D
+                    {t.gameTitle}
                   </h1>
                   <p className="mb-3 text-xs text-zinc-300 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:text-[10px]">
                     {gameMode === 'endless'
                       ? 'Corrida infinita com velocidade crescente. Sobreviva e bata seu recorde em metros!'
-                      : `Explore cavernas para pegar o Ídolo Maia e ${level.requiredTreasures} tesouros para abrir o Portal.`}
+                      : t.menuBlurb(level.requiredTreasures)}
                   </p>
 
-                  {/* Seletor de Modo: Clássica / Tempestade / Infinito */}
+                  {/* Seletor de Modo: {t.modeCampaignSub} / {t.modeStorm} / {t.modeEndless} */}
                   <div className="mb-3 grid grid-cols-3 gap-1.5 [@media(max-height:520px)]:mb-0">
                     <button
                       type="button"
@@ -670,8 +675,8 @@ export const HUD: React.FC = () => {
                       }`}
                     >
                       <Sun className="h-3.5 w-3.5 text-amber-400" />
-                      <span className="font-bold">Campanha</span>
-                      <span className="text-[9px] opacity-80">Clássica</span>
+                      <span className="font-bold">{t.modeCampaign}</span>
+                      <span className="text-[9px] opacity-80">{t.modeCampaignSub}</span>
                     </button>
                     <button
                       type="button"
@@ -683,8 +688,8 @@ export const HUD: React.FC = () => {
                       }`}
                     >
                       <CloudLightning className="h-3.5 w-3.5 text-sky-400" />
-                      <span className="font-bold">Tempestade</span>
-                      <span className="text-[9px] opacity-80">+20% vel · +25% pts</span>
+                      <span className="font-bold">{t.modeStorm}</span>
+                      <span className="text-[9px] opacity-80">{t.modeStormSub}</span>
                     </button>
                     <button
                       type="button"
@@ -696,14 +701,14 @@ export const HUD: React.FC = () => {
                       }`}
                     >
                       <InfinityIcon className="h-3.5 w-3.5 text-emerald-400" />
-                      <span className="font-bold">Infinito</span>
-                      <span className="text-[9px] opacity-80">Sem fim</span>
+                      <span className="font-bold">{t.modeEndless}</span>
+                      <span className="text-[9px] opacity-80">{t.modeEndlessSub}</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="flex flex-col justify-center">
-                  {/* Seletor das 4 Fases da Campanha */}
+                  {/* Seletor das 4 Fases da {t.modeCampaign} */}
                   {gameMode !== 'endless' ? (
                     <div className="mb-3 grid grid-cols-2 gap-1.5 [@media(max-height:520px)]:mb-2">
                       {CAMPAIGN_LEVELS.map((lvl) => {
@@ -724,7 +729,7 @@ export const HUD: React.FC = () => {
                             }`}
                           >
                             <span className="min-w-0 flex-1 line-clamp-2 font-bold leading-tight">
-                              F{lvl.id}. {lvl.name}
+                              {t.levelLabel(lvl.id, getLevelName(language, lvl.id))}
                             </span>
                             {!unlocked && <Lock className="h-3 w-3 shrink-0" />}
                           </button>
@@ -733,7 +738,7 @@ export const HUD: React.FC = () => {
                     </div>
                   ) : (
                     <div className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-2 text-xs text-emerald-200 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:p-1.5">
-                      Recorde Infinito:{' '}
+                      Recorde {t.modeEndless}:{' '}
                       <span className="font-black text-emerald-400">{endlessBestDistance}m</span>
                     </div>
                   )}
@@ -755,7 +760,7 @@ export const HUD: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Seletor de Skins (Linha 1) + Controle / Gráficos / Conquistas (Linha 2) */}
+                  {/* Seletor de Skins (Linha 1) + Controle / Gráficos / {t.achievementsTitle} (Linha 2) */}
                   <div className="mb-1.5 grid grid-cols-3 gap-1.5">
                     {EXPLORER_SKINS.map((sk) => {
                       const unlocked = achievements.length >= sk.requiredAchievements;
@@ -775,7 +780,7 @@ export const HUD: React.FC = () => {
                           }`}
                           title={
                             unlocked
-                              ? `Traje ${sk.name}`
+                              ? `Traje ${t[sk.name as keyof Strings]}`
                               : `Desbloqueia com ${sk.requiredAchievements} conquistas`
                           }
                         >
@@ -783,7 +788,7 @@ export const HUD: React.FC = () => {
                             className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/40"
                             style={{ backgroundColor: sk.tint }}
                           />
-                          <span className="truncate">{sk.name}</span>
+                          <span className="truncate">{t[sk.name as keyof Strings]}</span>
                           {!unlocked && <Lock className="h-2.5 w-2.5 shrink-0" />}
                         </button>
                       );
@@ -801,7 +806,7 @@ export const HUD: React.FC = () => {
                             ? 'border-orange-400/40 bg-orange-500/15 text-orange-200'
                             : 'border-white/15 bg-white/5 text-zinc-300'
                       }`}
-                      title="Alternar controle no celular (Joystick / D-Pad / Setas)"
+                      title={t.settingsTouchType}
                     >
                       <span className="truncate">{controlLabel}</span>
                     </button>
@@ -815,13 +820,21 @@ export const HUD: React.FC = () => {
                       }`}
                       title="Alternar efeitos visuais (Alta / Leve)"
                     >
-                      <span>{graphicsQuality === 'high' ? 'Gráf: Alta' : 'Gráf: Leve'}</span>
+                      <span>{graphicsQuality === 'high' ? t.hudGraphicsHigh : t.hudGraphicsLight}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLanguage(language === 'en' ? 'pt' : 'en')}
+                      className="flex items-center justify-center gap-1 rounded-lg border border-sky-400/35 bg-sky-500/15 px-1.5 py-1 text-[10px] font-bold text-sky-300 transition hover:bg-sky-500/25"
+                      title="Language / Idioma"
+                    >
+                      <span>{language === 'en' ? 'EN' : 'PT'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowAchievementsModal(true)}
                       className="flex items-center justify-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-1.5 py-1 text-[10px] font-bold text-amber-300 transition hover:bg-amber-500/25"
-                      title="Ver Conquistas e requisitos de Trajes"
+                      title={t.achievementsTitle}
                     >
                       <Award className="h-3 w-3 shrink-0" />
                       <span>{achievements.length}/6</span>
@@ -838,7 +851,7 @@ export const HUD: React.FC = () => {
                     onClick={handleStart}
                     className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
                   >
-                    Iniciar Expedição
+                    {t.startRun}
                   </button>
                 </div>
               </div>
@@ -850,12 +863,12 @@ export const HUD: React.FC = () => {
                   <Compass className="h-7 w-7 [@media(max-height:520px)]:h-5 [@media(max-height:520px)]:w-5" />
                 </div>
                 <h2 className="mb-1 text-2xl font-black text-amber-400 [@media(max-height:520px)]:text-lg">
-                  JOGO PAUSADO
+                  {t.pauseTitle}
                 </h2>
                 <p className="text-xs text-zinc-400">
                   {gameMode === 'endless'
                     ? `Distância: ${vfxBus.playerDistance}m · Tesouros: ${collectedCount}`
-                    : `Fase ${level.id} (${level.name}) · Tesouros: ${collectedCount}/${level.requiredTreasures}`}
+                    : `${t.stageHeader(level.id)} (${getLevelName(language, level.id)}) · ${collectedCount}/${level.requiredTreasures}`}
                 </p>
 
                 <div className="mt-3 grid grid-cols-3 gap-1.5 [@media(max-height:520px)]:mt-2">
@@ -871,7 +884,15 @@ export const HUD: React.FC = () => {
                     onClick={toggleGraphicsQuality}
                     className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2 py-1.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
                   >
-                    Gráf: {graphicsQuality === 'high' ? 'Alta' : 'Leve'}
+                    {graphicsQuality === 'high' ? t.hudGraphicsHigh : t.hudGraphicsLight}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage(language === 'en' ? 'pt' : 'en')}
+                    title="Language / Idioma"
+                    className="rounded-lg border border-sky-400/35 bg-sky-500/15 px-2 py-1.5 text-[10px] font-bold text-sky-200 transition hover:bg-sky-500/25"
+                  >
+                    {language === 'en' ? 'EN' : 'PT'}
                   </button>
                   <button
                     type="button"
@@ -879,12 +900,12 @@ export const HUD: React.FC = () => {
                     className="flex items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 py-1.5 text-[10px] font-bold text-zinc-100 transition hover:bg-white/20"
                   >
                     <SlidersHorizontal className="h-3 w-3 text-amber-300" />
-                    <span>Config</span>
+                    <span>{t.hudConfig}</span>
                   </button>
                 </div>
                 <p className="mt-2 text-[10px] text-zinc-400">
-                  <span className="[@media(pointer:coarse)]:hidden">Correr + ↓: Deslizar · Espaço: Pular/Balão · Cavernas: Paredes Rachadas</span>
-                  <span className="hidden [@media(pointer:coarse)]:inline">↓: Deslizar · ↑: Pular/Balão · Cavernas: Paredes Rachadas</span>
+                  <span className="[@media(pointer:coarse)]:hidden">{t.hintKeyboard}</span>
+                  <span className="hidden [@media(pointer:coarse)]:inline">{t.hintTouch}</span>
                 </p>
 
                 <div className="mt-4 flex gap-2.5 [@media(max-height:520px)]:mt-2.5">
@@ -892,13 +913,13 @@ export const HUD: React.FC = () => {
                     onClick={togglePause}
                     className="flex-1 rounded-xl bg-amber-500 py-3 font-bold text-zinc-950 transition hover:bg-amber-400 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
                   >
-                    Continuar
+                    {t.pauseContinue}
                   </button>
                   <button
                     onClick={handleStart}
                     className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-4 py-3 font-semibold text-white transition hover:bg-white/20 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
                   >
-                    <RotateCcw className="h-4 w-4" /> Reiniciar
+                    <RotateCcw className="h-4 w-4" /> {t.pauseRestart}
                   </button>
                   <button
                     onClick={() => useGameStore.setState({ status: 'menu' })}
@@ -919,14 +940,14 @@ export const HUD: React.FC = () => {
                 >
                   {status === 'victory'
                     ? currentLevelId >= 4
-                      ? 'CAMPANHA CONCLUÍDA!'
+                      ? t.campaignComplete
                       : `FASE ${level.id} CONCLUÍDA!`
                     : 'FIM DE JOGO'}
                 </h2>
                 <p className="text-xs text-zinc-400">
                   {gameMode === 'endless'
                     ? `Distância percorrida: ${currentDistance}m (Recorde: ${endlessBestDistance}m)`
-                    : `${level.name} · Tesouros resgatados: ${collectedCount} / ${treasures.length}`}
+                    : `${getLevelName(language, level.id)} · ${collectedCount} / ${treasures.length}`}
                 </p>
 
                 {status === 'victory' && lastRank && (
@@ -938,18 +959,18 @@ export const HUD: React.FC = () => {
                     </div>
                     <div className="text-left text-xs text-zinc-300">
                       <div className="font-bold uppercase tracking-wider text-amber-300">
-                        Rank da Fase
+                        {t.rankTitle}
                       </div>
-                      <div>Modo: {gameMode === 'storm' ? 'Tempestade Noturna' : 'Clássica'}</div>
+                      <div>{t.modeLabel(gameMode === 'storm' ? t.modeStormNight : t.modeClassic)}</div>
                     </div>
                     {gameMode !== 'endless' && currentLevelId >= 4 && (
                       <div className="flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-yellow-500/20 px-3 py-1.5 text-left">
                         <Award className="h-5 w-5 text-amber-300" />
                         <div className="text-[11px] leading-tight">
                           <div className="font-black uppercase tracking-wider text-amber-300">
-                            Lenda da Selva
+                            {t.rankLegend}
                           </div>
-                          <div className="text-zinc-200">Conquistas: {achievements.length}/6</div>
+                          <div className="text-zinc-200">{t.achievementsTitle}: {achievements.length}/6</div>
                         </div>
                       </div>
                     )}
@@ -959,7 +980,7 @@ export const HUD: React.FC = () => {
                 <div className="my-4 grid grid-cols-2 gap-3 rounded-xl border border-amber-500/20 bg-white/5 p-3.5 [@media(max-height:520px)]:my-2 [@media(max-height:520px)]:p-2">
                   <div>
                     <div className="text-[11px] text-zinc-400 [@media(max-height:520px)]:text-[10px]">
-                      PONTUAÇÃO
+                      {t.scoreLabel}
                     </div>
                     <div className="text-xl font-black text-amber-400 [@media(max-height:520px)]:text-base">
                       {score.toLocaleString('en-US')}
@@ -967,7 +988,7 @@ export const HUD: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[11px] text-zinc-400 [@media(max-height:520px)]:text-[10px]">
-                      RECORDE
+                      {t.recordLabel}
                     </div>
                     <div className="text-xl font-black text-emerald-400 [@media(max-height:520px)]:text-base">
                       {highScore.toLocaleString('en-US')}
@@ -978,7 +999,7 @@ export const HUD: React.FC = () => {
                 {status === 'victory' && leaderboard.length > 0 && (
                   <div className="mb-4 rounded-xl border border-white/10 bg-black/40 p-3 text-left [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:p-2">
                     <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                      <Trophy className="h-3.5 w-3.5" /> Top 5 Expedições
+                      <Trophy className="h-3.5 w-3.5" /> {t.top5}
                     </div>
                     <div className="space-y-1 text-xs [@media(max-height:520px)]:max-h-20 [@media(max-height:520px)]:overflow-y-auto">
                       {leaderboard.map((entry, idx) => (
@@ -1008,7 +1029,7 @@ export const HUD: React.FC = () => {
                       onClick={handleNextLevel}
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
                     >
-                      <span>Próxima Fase</span>
+                      <span>{t.nextStage}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   ) : status === 'victory' && gameMode !== 'endless' && currentLevelId >= 4 ? (
@@ -1023,7 +1044,7 @@ export const HUD: React.FC = () => {
                         className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-3 text-sm font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2"
                       >
                         <InfinityIcon className="h-4 w-4" />
-                        <span>Infinito</span>
+                        <span>{t.modeEndless}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -1036,7 +1057,7 @@ export const HUD: React.FC = () => {
                         className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 py-3 text-sm font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2"
                       >
                         <CloudLightning className="h-4 w-4" />
-                        <span>Tempestade</span>
+                        <span>{t.modeStorm}</span>
                       </button>
                     </>
                   ) : (
@@ -1044,7 +1065,7 @@ export const HUD: React.FC = () => {
                       onClick={handleStart}
                       className="flex-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-base font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:brightness-110 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
                     >
-                      Jogar Novamente
+                      {t.playAgain}
                     </button>
                   )}
                   <button
@@ -1060,7 +1081,7 @@ export const HUD: React.FC = () => {
         </div>
       )}
 
-      {/* Modal de Conquistas e Desbloqueio de Trajes */}
+      {/* Modal de {t.achievementsTitle} e Desbloqueio de Trajes */}
       {showAchievementsModal && status === 'menu' && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm">
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-amber-500/45 bg-stone-950/95 p-4 shadow-2xl [@media(max-height:520px)]:p-3">
@@ -1068,7 +1089,7 @@ export const HUD: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Award className="h-5 w-5 text-amber-400" />
                 <h2 className="text-base font-black uppercase tracking-wider text-amber-400">
-                  Conquistas ({achievements.length}/6)
+                  {t.achievementsTitle} ({achievements.length}/6)
                 </h2>
               </div>
               <button
@@ -1082,7 +1103,7 @@ export const HUD: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(Object.keys(ACHIEVEMENT_LABELS) as AchievementId[]).map((id) => {
+              {(Object.keys(ACHIEVEMENT_LABEL_KEYS) as AchievementId[]).map((id) => {
                 const done = achievements.includes(id);
                 return (
                   <div
@@ -1100,10 +1121,10 @@ export const HUD: React.FC = () => {
                     )}
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-amber-300">
-                        {ACHIEVEMENT_LABELS[id]}
+                        {t[ACHIEVEMENT_LABEL_KEYS[id]]}
                       </div>
                       <div className="text-[10px] leading-snug text-zinc-300">
-                        {ACHIEVEMENT_DESCRIPTIONS[id]}
+                        {t[ACHIEVEMENT_DESC_KEYS[id]]}
                       </div>
                     </div>
                   </div>
@@ -1112,8 +1133,8 @@ export const HUD: React.FC = () => {
             </div>
 
             <div className="mt-3 rounded-xl border border-amber-500/25 bg-black/50 px-3 py-2 text-center text-[11px] text-zinc-300">
-              <span className="font-bold text-amber-300">Trajes:</span> Clássico (0) · Noturno (2) ·
-              Dourado (4 conquistas)
+              <span className="font-bold text-amber-300">{t.skins}</span>{' '}
+              {t.skinSummary}
             </div>
           </div>
         </div>
@@ -1127,7 +1148,7 @@ export const HUD: React.FC = () => {
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-amber-400" />
                 <h2 className="text-sm font-black uppercase tracking-wider text-amber-400 sm:text-base">
-                  Configurações de Áudio e Controles
+                  {t.settingsTitle}
                 </h2>
               </div>
               <button
@@ -1144,12 +1165,12 @@ export const HUD: React.FC = () => {
               {/* Coluna 1: Volume Interno + Estilo */}
               <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/40 p-3 [@media(max-height:520px)]:space-y-2 [@media(max-height:520px)]:p-2">
                 <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                  Volume Interno do Jogo
+                  {t.settingsInGame}
                 </div>
 
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-zinc-200">
-                    <span>Volume Geral</span>
+                    <span>{t.settingsMaster}</span>
                     <span className="font-bold text-amber-300">
                       {Math.round(masterVolume * 100)}%
                     </span>
@@ -1167,7 +1188,7 @@ export const HUD: React.FC = () => {
 
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-zinc-200">
-                    <span>Volume da Música</span>
+                    <span>{t.settingsMusic}</span>
                     <span className="font-bold text-amber-300">
                       {Math.round(musicVolume * 100)}%
                     </span>
@@ -1185,14 +1206,14 @@ export const HUD: React.FC = () => {
 
                 <div className="border-t border-white/10 pt-2">
                   <div className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
-                    Tipo de Controle Touch
+                    {t.settingsTouchType}
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
                         ['joystick', 'Joystick'],
                         ['dpad', 'D-Pad'],
-                        ['arrows', 'Setas'],
+                        ['arrows', t.ctrlArrows],
                       ] as const
                     ).map(([key, label]) => (
                       <button
@@ -1219,15 +1240,15 @@ export const HUD: React.FC = () => {
                 </div>
               </div>
 
-              {/* Coluna 2: Opacidade, Tamanho e Posição */}
+              {/* Coluna 2: {t.settingsOpacity}, {t.settingsSize} e Posição */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3 [@media(max-height:520px)]:space-y-1.5 [@media(max-height:520px)]:p-2">
                 <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                  Aparência e Posição Touch
+                  {t.settingsTouchLook}
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-zinc-200">
-                    <span>Opacidade</span>
+                    <span>{t.settingsOpacity}</span>
                     <span className="font-bold text-amber-300">
                       {Math.round(mobileControlsConfig.opacity * 100)}%
                     </span>
@@ -1247,7 +1268,7 @@ export const HUD: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-zinc-200">
-                    <span>Tamanho</span>
+                    <span>{t.settingsSize}</span>
                     <span className="font-bold text-amber-300">
                       {Math.round(mobileControlsConfig.scale * 100)}%
                     </span>
@@ -1271,7 +1292,7 @@ export const HUD: React.FC = () => {
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 shadow transition hover:brightness-110"
                 >
                   <Move className="h-3.5 w-3.5" />
-                  <span>Posicionar na Tela (Arrastar)</span>
+                  <span>{t.settingsPosition}</span>
                 </button>
 
                 <button
@@ -1279,7 +1300,7 @@ export const HUD: React.FC = () => {
                   onClick={resetMobileControlsConfig}
                   className="flex w-full items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-zinc-300 transition hover:bg-white/15"
                 >
-                  <RotateCcw className="h-3 w-3" /> Restaurar Padrão
+                  <RotateCcw className="h-3 w-3" /> {t.settingsReset}
                 </button>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Language, StringKey } from '@/i18n/strings';
 import { getLevelData, LevelDefinition, PowerUpType } from '@/components/game/levelData';
 
 export type GameStatus = 'menu' | 'playing' | 'paused' | 'gameover' | 'victory';
@@ -15,22 +16,26 @@ export type AchievementId =
   | 'rank_s'
   | 'campaign_clear';
 
-export const ACHIEVEMENT_LABELS: Record<AchievementId, string> = {
-  first_idol: 'Caçador de Relíquias',
-  boss_slayer: 'Matador de Chefes',
-  combo_master: 'Combo Máximo x2.0',
-  endless_500: '500m no Infinito',
-  rank_s: 'Lenda Rank S',
-  campaign_clear: 'Campanha Concluída',
+/**
+ * Chaves de i18n para conquistas e skins. O texto vive em src/i18n/strings.ts
+ * e e resolvido em tempo de render — trocar de idioma nao exige recarregar.
+ */
+export const ACHIEVEMENT_LABEL_KEYS: Record<AchievementId, StringKey> = {
+  first_idol: 'achRelicHunter',
+  boss_slayer: 'achGiantSlayer',
+  combo_master: 'achMaxCombo',
+  endless_500: 'achEndless500',
+  rank_s: 'achRankS',
+  campaign_clear: 'achCampaignDone',
 };
 
-export const ACHIEVEMENT_DESCRIPTIONS: Record<AchievementId, string> = {
-  first_idol: 'Encontre o Ídolo Maia escondido em qualquer caverna.',
-  boss_slayer: 'Derrote qualquer Guardião pulando sobre o topo dele.',
-  combo_master: 'Colete 4 tesouros seguidos em sequência (x2.0).',
-  endless_500: 'Alcance 500 metros percorridos no Modo Infinito.',
-  rank_s: 'Conclua uma fase com pontuação ou desempenho Rank S.',
-  campaign_clear: 'Complete a Fase 4 (Noite da Tempestade) e zere a campanha.',
+export const ACHIEVEMENT_DESC_KEYS: Record<AchievementId, StringKey> = {
+  first_idol: 'achRelicHunterDesc',
+  boss_slayer: 'achGiantSlayerDesc',
+  combo_master: 'achMaxComboDesc',
+  endless_500: 'achEndless500Desc',
+  rank_s: 'achRankSDesc',
+  campaign_clear: 'achCampaignDoneDesc',
 };
 
 export const EXPLORER_SKINS: Array<{
@@ -39,9 +44,9 @@ export const EXPLORER_SKINS: Array<{
   tint: string;
   requiredAchievements: number;
 }> = [
-  { id: 'classic', name: 'Clássico', tint: '#ffffff', requiredAchievements: 0 },
-  { id: 'night', name: 'Noturno', tint: '#93c5fd', requiredAchievements: 2 },
-  { id: 'golden', name: 'Dourado', tint: '#fde047', requiredAchievements: 4 },
+  { id: 'classic', name: 'skinClassic', tint: '#ffffff', requiredAchievements: 0 },
+  { id: 'night', name: 'skinNight', tint: '#93c5fd', requiredAchievements: 2 },
+  { id: 'golden', name: 'skinGold', tint: '#fde047', requiredAchievements: 4 },
 ];
 
 export interface TreasureItem {
@@ -175,6 +180,8 @@ interface GameState {
   recentAchievement: AchievementId | null;
   selectedSkin: ExplorerSkin;
   graphicsQuality: GraphicsQuality;
+  language: Language;
+  setLanguage: (lang: Language) => void;
   mobileControlStyle: MobileControlStyle;
   isMuted: boolean;
   musicMuted: boolean;
@@ -256,6 +263,7 @@ export const useGameStore = create<GameState>((set) => ({
   recentAchievement: null,
   selectedSkin: 'classic',
   graphicsQuality: 'high',
+  language: 'en',
   mobileControlStyle: 'joystick',
   isMuted: false,
   musicMuted: false,
@@ -400,6 +408,18 @@ export const useGameStore = create<GameState>((set) => ({
         // Ignora meta corrompido
       }
 
+      // Idioma: escolha salva > idioma do navegador > ingles.
+      // O jogo nasceu em portugues; o padrao agora e ingles porque o alvo
+      // principal (itch.io e portais) e internacional.
+      let language: Language = state.language;
+      const savedLang = localStorage.getItem('pitfall_language');
+      if (savedLang === 'en' || savedLang === 'pt') {
+        language = savedLang;
+      } else if (typeof navigator !== 'undefined') {
+        const nav = (navigator.language || 'en').toLowerCase();
+        language = nav.startsWith('pt') ? 'pt' : 'en';
+      }
+
       const savedQuality = localStorage.getItem('pitfall_graphics_quality');
       const graphicsQuality: GraphicsQuality = savedQuality === 'low' ? 'low' : state.graphicsQuality;
       const savedControlStyle = localStorage.getItem('pitfall_mobile_control_style');
@@ -469,6 +489,7 @@ export const useGameStore = create<GameState>((set) => ({
         achievements,
         selectedSkin,
         graphicsQuality,
+        language,
         mobileControlStyle,
         masterVolume,
         musicVolume,
@@ -538,6 +559,17 @@ export const useGameStore = create<GameState>((set) => ({
     }),
 
   setEditingControls: (editing) => set({ isEditingControls: editing }),
+
+  setLanguage: (lang) => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('pitfall_language', lang);
+      } catch {
+        // Storage bloqueado (modo privado) — a escolha vale só nesta sessão
+      }
+    }
+    set({ language: lang });
+  },
 
   toggleGraphicsQuality: () =>
     set((state) => {

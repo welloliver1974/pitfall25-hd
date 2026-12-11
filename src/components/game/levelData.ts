@@ -1,3 +1,5 @@
+import type { StringKey } from '@/i18n/strings';
+
 export interface PlatformBox {
   id: string;
   x: number;
@@ -178,8 +180,8 @@ export interface BiomePalette {
 
 export interface LevelDefinition {
   id: number;
-  name: string;
-  subtitle: string;
+  nameKey: StringKey;
+  subtitleKey: StringKey;
   totalSections: number;
   worldMaxX: number;
   timeLimit: number;
@@ -292,8 +294,8 @@ const LEVEL_1_GAPS: HazardGap[] = [
 
 const LEVEL_1: LevelDefinition = {
   id: 1,
-  name: 'Selva Esmeralda',
-  subtitle: '14 telas · Introdução clássica',
+  nameKey: 'level1',
+  subtitleKey: 'subtitle1',
   totalSections: 14,
   worldMaxX: 307,
   timeLimit: 1200,
@@ -445,8 +447,8 @@ const LEVEL_2_GAPS: HazardGap[] = [
 
 const LEVEL_2: LevelDefinition = {
   id: 2,
-  name: 'Pântano Sombrio',
-  subtitle: '20 telas · Cipós duplos & neblina densa',
+  nameKey: 'level2',
+  subtitleKey: 'subtitle2',
   totalSections: 20,
   worldMaxX: 440,
   timeLimit: 1400,
@@ -588,7 +590,7 @@ const LEVEL_2: LevelDefinition = {
   ],
   boss: {
     id: 'boss-2',
-    name: 'Jacaré-Rei',
+    name: 'bossCroc',
     kind: 'croc-king',
     arenaMinX: 408,
     arenaMaxX: 429,
@@ -622,8 +624,8 @@ const LEVEL_3_GAPS: HazardGap[] = [
 
 const LEVEL_3: LevelDefinition = {
   id: 3,
-  name: 'Ruínas do Templo',
-  subtitle: '24 telas · Armadilhas & Pedra Gigante',
+  nameKey: 'level3',
+  subtitleKey: 'subtitle3',
   totalSections: 24,
   worldMaxX: 528,
   timeLimit: 1500,
@@ -770,7 +772,7 @@ const LEVEL_3: LevelDefinition = {
   ],
   boss: {
     id: 'boss-3',
-    name: 'Serpente Guardiã',
+    name: 'bossSerpent',
     kind: 'serpent',
     arenaMinX: 500,
     arenaMaxX: 519,
@@ -805,8 +807,8 @@ const LEVEL_4_GAPS: HazardGap[] = [
 
 const LEVEL_4: LevelDefinition = {
   id: 4,
-  name: 'Noite da Tempestade',
-  subtitle: '28 telas · Desafio final extremo',
+  nameKey: 'level4',
+  subtitleKey: 'subtitle4',
   totalSections: 28,
   worldMaxX: 616,
   timeLimit: 1650,
@@ -962,7 +964,7 @@ const LEVEL_4: LevelDefinition = {
   ],
   boss: {
     id: 'boss-4',
-    name: 'Totem da Tempestade',
+    name: 'bossTotem',
     kind: 'totem',
     arenaMinX: 586,
     arenaMaxX: 606,
@@ -1171,8 +1173,8 @@ function buildEndlessLevel(): LevelDefinition {
 
   return {
     id: 99,
-    name: 'Selva Infinita',
-    subtitle: 'Corrida sem fim · Recorde de distância',
+    nameKey: 'levelEndless',
+    subtitleKey: 'subtitleEndless',
     totalSections,
     worldMaxX,
     timeLimit: 9999,

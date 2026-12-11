@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Move, RotateCcw, Check } from 'lucide-react';
 import { MobileInputState, useGameStore } from '@/store/gameStore';
+import { strings, type Strings } from '@/i18n/strings';
 
 const ZERO_INPUT: MobileInputState = {
   left: false,
@@ -21,6 +22,8 @@ export const MobileControls: React.FC = () => {
   const setEditingControls = useGameStore((s) => s.setEditingControls);
   const updateMobileControlsConfig = useGameStore((s) => s.updateMobileControlsConfig);
   const resetMobileControlsConfig = useGameStore((s) => s.resetMobileControlsConfig);
+  const language = useGameStore((s) => s.language);
+  const t: Strings = strings[language];
 
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
@@ -275,12 +278,12 @@ export const MobileControls: React.FC = () => {
         <div className="pointer-events-auto fixed inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/50 bg-stone-950/92 px-3 py-2 shadow-2xl backdrop-blur-md">
           <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-300">
             <Move className="h-4 w-4 text-amber-400" />
-            <span>Arraste os botões</span>
+            <span>{t.settingsDragButtons}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-200">
             <label className="flex items-center gap-1.5">
-              <span>Opacidade</span>
+              <span>{t.settingsOpacity}</span>
               <input
                 type="range"
                 min={30}
@@ -294,7 +297,7 @@ export const MobileControls: React.FC = () => {
               />
             </label>
             <label className="flex items-center gap-1.5">
-              <span>Tam.</span>
+              <span>{t.settingsSize}</span>
               <input
                 type="range"
                 min={75}
@@ -315,20 +318,20 @@ export const MobileControls: React.FC = () => {
               onClick={resetMobileControlsConfig}
               className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-zinc-200 transition hover:bg-white/20"
             >
-              <RotateCcw className="h-3 w-3" /> Padrão
+              <RotateCcw className="h-3 w-3" /> {t.settingsDefault}
             </button>
             <button
               type="button"
               onClick={() => setEditingControls(false)}
               className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-[11px] font-black uppercase text-zinc-950 shadow transition hover:brightness-110"
             >
-              <Check className="h-3.5 w-3.5" /> Salvar
+              <Check className="h-3.5 w-3.5" /> {t.settingsSave}
             </button>
           </div>
         </div>
       )}
 
-      {/* 1. Direcional Esquerdo (Joystick / D-Pad / Setas) */}
+      {/* 1. {t.settingsDirectional} Esquerdo (Joystick / D-Pad / Setas) */}
       <div
         style={posStyle(mobileControlsConfig.padX, mobileControlsConfig.padY)}
         {...(isEditingControls ? bindDragHandle('pad') : {})}
@@ -336,7 +339,7 @@ export const MobileControls: React.FC = () => {
       >
         {isEditingControls && (
           <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-zinc-950 shadow">
-            Direcional
+            {t.settingsDirectional}
           </div>
         )}
         <div className={isEditingControls ? 'pointer-events-none' : ''}>
@@ -442,7 +445,7 @@ export const MobileControls: React.FC = () => {
       >
         {isEditingControls && (
           <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-zinc-950 shadow">
-            Baixo
+            {t.settingsLow}
           </div>
         )}
         <div className={isEditingControls ? 'pointer-events-none' : ''}>
@@ -457,7 +460,7 @@ export const MobileControls: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Botão Pulo */}
+      {/* 3. Botão {t.settingsJump} */}
       <div
         style={posStyle(mobileControlsConfig.jumpX, mobileControlsConfig.jumpY)}
         {...(isEditingControls ? bindDragHandle('jump') : {})}
@@ -465,7 +468,7 @@ export const MobileControls: React.FC = () => {
       >
         {isEditingControls && (
           <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-zinc-950 shadow">
-            Pulo
+            {t.settingsJump}
           </div>
         )}
         <div className={isEditingControls ? 'pointer-events-none' : ''}>

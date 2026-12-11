@@ -27,6 +27,7 @@ import {
 import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
 import { getLevelData } from './levelData';
+import { strings, type Strings } from '@/i18n/strings';
 
 const TAR_BUBBLE_OFFSETS = [-0.36, -0.18, 0.02, 0.21, 0.37];
 
@@ -39,6 +40,8 @@ const TREASURE_UV_OFFSETS: Record<'money' | 'silver' | 'gold' | 'diamond', [numb
 
 export const Obstacles: React.FC = () => {
   const currentLevelId = useGameStore((s) => s.currentLevelId);
+  const i18nLang = useGameStore((s) => s.language);
+  const tSigns: Strings = strings[i18nLang];
   const gameMode = useGameStore((s) => s.gameMode);
   const hasIdol = useGameStore((s) => s.hasIdol);
   const bossHp = useGameStore((s) => s.bossHp);
@@ -204,11 +207,11 @@ export const Obstacles: React.FC = () => {
   const balloonTex = useMemo(() => createBalloonTexture(), []);
   const woodSignTextures = useMemo(
     () => [
-      createWoodSignTexture('CORRER →'),
-      createWoodSignTexture('↓ ESCADA'),
-      createWoodSignTexture('↑ CIPÓ'),
+      createWoodSignTexture(tSigns.signRun),
+      createWoodSignTexture(tSigns.signLadder),
+      createWoodSignTexture(tSigns.signVine),
     ],
-    []
+    [tSigns]
   );
   const powerUpTextures = useMemo(
     () => ({
