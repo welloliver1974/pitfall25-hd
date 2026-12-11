@@ -43,7 +43,11 @@ export default function JungleRelicGamePage() {
 
       <Canvas
         flat
-        shadows
+        // Sombras desligadas: nenhum mesh do jogo declara castShadow ou
+        // receiveShadow, então o shadow map era calculado à toa em todo frame.
+        // Se algum dia uma sombra real entrar, condicione a
+        // `graphicsQuality === 'high'` em vez de religar fixo.
+        shadows={false}
         dpr={graphicsQuality === 'high' ? [1, 1.5] : 1}
         camera={{ position: [4, 2.2, 12.8], fov: 44, near: 0.1, far: 120 }}
       >
