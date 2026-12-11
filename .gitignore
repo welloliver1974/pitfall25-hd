@@ -29,3 +29,6 @@ dist-builds/
 # Branding com a marca antiga desenhada na arte ("PITFALL!"). Fica fora do repo.
 # Arquivado em ~/Apps/_branding-archive/jungle-relic/
 branding/
+
+# Cache do tsc (gerado a cada build)
+tsconfig.tsbuildinfo
