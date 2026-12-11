@@ -11,7 +11,7 @@ name: build
 # When scripts/run-tests.mjs exists, add the Tests step back.
 
 env:
-  APP_SLUG: Pitfall-25D
+  APP_SLUG: Jungle-Relic-25D
 
 on:
   push:
