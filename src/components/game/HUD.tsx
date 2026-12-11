@@ -723,7 +723,7 @@ export const HUD: React.FC = () => {
                                   : 'cursor-not-allowed border-white/5 bg-black/30 text-zinc-600'
                             }`}
                           >
-                            <span className="truncate font-bold">
+                            <span className="min-w-0 flex-1 line-clamp-2 font-bold leading-tight">
                               F{lvl.id}. {lvl.name}
                             </span>
                             {!unlocked && <Lock className="h-3 w-3 shrink-0" />}
@@ -739,10 +739,20 @@ export const HUD: React.FC = () => {
                   )}
 
                   <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-amber-500/20 bg-black/40 p-2 text-left text-[10px] text-zinc-300 [@media(max-height:520px)]:hidden">
-                    <div><span className="font-bold text-amber-300">←/→ A/D:</span> Correr</div>
-                    <div><span className="font-bold text-amber-300">Espaço / W:</span> Pular</div>
-                    <div><span className="font-bold text-amber-300">W / S:</span> Escadas</div>
-                    <div><span className="font-bold text-amber-300">Correr + ↓:</span> Slide</div>
+                    {/* Teclado: padrão visível; esconde só quando o aparelho declara toque */}
+                    <div className="col-span-2 grid grid-cols-2 gap-1 [@media(pointer:coarse)]:hidden">
+                      <div><span className="font-bold text-amber-300">←/→ A/D:</span> Correr</div>
+                      <div><span className="font-bold text-amber-300">Espaço / W:</span> Pular</div>
+                      <div><span className="font-bold text-amber-300">W / S:</span> Escadas</div>
+                      <div><span className="font-bold text-amber-300">Correr + ↓:</span> Slide</div>
+                    </div>
+                    {/* Toque: aparece só em aparelho de toque */}
+                    <div className="col-span-2 hidden gap-1 [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:grid-cols-2">
+                      <div><span className="font-bold text-amber-300">Joystick:</span> Arraste para andar</div>
+                      <div><span className="font-bold text-amber-300">Botão ↑:</span> Pular / Escada</div>
+                      <div><span className="font-bold text-amber-300">Botão ↓:</span> Deslizar</div>
+                      <div><span className="font-bold text-amber-300">Botão ▶:</span> Correr</div>
+                    </div>
                   </div>
 
                   {/* Seletor de Skins (Linha 1) + Controle / Gráficos / Conquistas (Linha 2) */}
@@ -873,7 +883,8 @@ export const HUD: React.FC = () => {
                   </button>
                 </div>
                 <p className="mt-2 text-[10px] text-zinc-400">
-                  Correr + ↓: Deslizar · Espaço: Pular/Balão · Cavernas: Paredes Rachadas
+                  <span className="[@media(pointer:coarse)]:hidden">Correr + ↓: Deslizar · Espaço: Pular/Balão · Cavernas: Paredes Rachadas</span>
+                  <span className="hidden [@media(pointer:coarse)]:inline">↓: Deslizar · ↑: Pular/Balão · Cavernas: Paredes Rachadas</span>
                 </p>
 
                 <div className="mt-4 flex gap-2.5 [@media(max-height:520px)]:mt-2.5">
