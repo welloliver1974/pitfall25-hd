@@ -25,3 +25,7 @@ dist-builds/
 
 # Logs temporários
 *.log
+
+# Branding com a marca antiga desenhada na arte ("PITFALL!"). Fica fora do repo.
+# Arquivado em ~/Apps/_branding-archive/jungle-relic/
+branding/
