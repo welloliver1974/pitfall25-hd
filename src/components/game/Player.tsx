@@ -13,6 +13,7 @@ import { vfxBus } from '@/utils/vfxBus';
 import { getLevelData, WORLD_MIN_X } from './levelData';
 import { getCameraProfile } from './cameraProfile';
 import { strings, getBossName, type Strings } from '@/i18n/strings';
+import { assetUrl } from '@/utils/assetUrl';
 
 const RUN_CYCLE_OFFSETS: [number, number][] = [
   [0.0, 0.5],
@@ -39,9 +40,9 @@ export const Player: React.FC = () => {
   const level = useMemo(() => getLevelData(currentLevelId, gameMode), [currentLevelId, gameMode]);
 
   const [explorerTex, explorerRunTex, explorerExtraActionTex] = useTexture([
-    '/assets/explorer-sheet.png',
-    '/assets/explorer-run-sheet.png',
-    '/assets/explorer-action-sheet.png',
+    assetUrl('/assets/explorer-sheet.png'),
+    assetUrl('/assets/explorer-run-sheet.png'),
+    assetUrl('/assets/explorer-action-sheet.png'),
   ]);
   const shadowTex = useMemo(() => getContactShadowTexture(), []);
 

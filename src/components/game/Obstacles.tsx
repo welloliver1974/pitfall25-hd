@@ -28,6 +28,7 @@ import { getContactShadowTexture } from '@/utils/shadowTexture';
 import { vfxBus } from '@/utils/vfxBus';
 import { getLevelData } from './levelData';
 import { strings, type Strings } from '@/i18n/strings';
+import { assetUrl } from '@/utils/assetUrl';
 
 const TAR_BUBBLE_OFFSETS = [-0.36, -0.18, 0.02, 0.21, 0.37];
 
@@ -57,11 +58,11 @@ export const Obstacles: React.FC = () => {
   );
 
   const [crocTex, obstaclesTex, treasuresTex, extraPropsTex, propsV2Tex] = useTexture([
-    '/assets/croc-sheet.png',
-    '/assets/obstacles-sheet.png',
-    '/assets/treasures-sheet.png',
-    '/assets/obstacles-extra-sheet.png',
-    '/assets/props-v2-sheet.png',
+    assetUrl('/assets/croc-sheet.png'),
+    assetUrl('/assets/obstacles-sheet.png'),
+    assetUrl('/assets/treasures-sheet.png'),
+    assetUrl('/assets/obstacles-extra-sheet.png'),
+    assetUrl('/assets/props-v2-sheet.png'),
   ]);
 
   const shadowTex = useMemo(() => getContactShadowTexture(), []);

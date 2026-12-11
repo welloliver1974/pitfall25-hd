@@ -15,6 +15,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { soundEngine } from '@/utils/soundEngine';
 import { getLevelData } from './levelData';
+import { assetUrl } from '@/utils/assetUrl';
 
 export const LevelWorld: React.FC = () => {
   const { camera } = useThree();
@@ -39,12 +40,12 @@ export const LevelWorld: React.FC = () => {
   const lightningFlash = useRef<number>(0);
 
   const [jungleBgTex, jungleMidTex, surfaceTex, caveTex, extraPropsTex, propsV2Tex] = useTexture([
-    '/assets/jungle-bg.jpg',
-    '/assets/jungle-midground.png',
-    '/assets/tiles-surface.png',
-    '/assets/tiles-cave.png',
-    '/assets/obstacles-extra-sheet.png',
-    '/assets/props-v2-sheet.png',
+    assetUrl('/assets/jungle-bg.jpg'),
+    assetUrl('/assets/jungle-midground.png'),
+    assetUrl('/assets/tiles-surface.png'),
+    assetUrl('/assets/tiles-cave.png'),
+    assetUrl('/assets/obstacles-extra-sheet.png'),
+    assetUrl('/assets/props-v2-sheet.png'),
   ]);
 
   jungleBgTex.colorSpace = THREE.SRGBColorSpace;
