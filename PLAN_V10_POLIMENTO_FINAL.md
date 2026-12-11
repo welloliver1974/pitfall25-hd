@@ -1,4 +1,4 @@
-# Plano Mestre V10 — Polimento Final V1.0 (`pitfall-25d-hd`)
+# Plano Mestre V10 — Polimento Final V1.0 (`jungle-relic-25d`)
 
 > **Objetivo deste documento:** Eliminar cortes no menu mobile em modo paisagem, corrigir a luminosidade do modo gráfico **Leve**, aprimorar os controles touch (**Joystick**, **Setas deslizáveis** e nova 3ª opção **D-Pad em Cruz**) e fechar a experiência V1.0 com modal de Conquistas/Skins, ajustes rápidos no Pausa e celebração de encerramento da Campanha.
 >
@@ -19,4 +19,4 @@
 - [x] Adicionar `ACHIEVEMENT_DESCRIPTIONS` e modal clicável de Conquistas & Trajes no botão `🏆 X/6` do Menu.
 - [x] Adicionar botões rápidos de **Controle** e **Gráficos** + guia discreto de comandos na tela de **Pausa**.
 - [x] Adicionar selo dourado **Lenda da Selva** e atalhos para **Infinito** / **Tempestade** ao zerar a Fase 4 da Campanha.
-- [x] Validar `npx tsc --noEmit`, `npm run build`, gerar `Pitfall-25D-HD.apk` / `Pitfall-25D-HD.exe`, atualizar `CHANGELOG_POLIMENTO.md` e enviar ao GitHub.
+- [x] Validar `npx tsc --noEmit`, `npm run build`, gerar `Jungle-Relic-25D.apk` / `Jungle-Relic-25D.exe`, atualizar `CHANGELOG_POLIMENTO.md` e enviar ao GitHub.

@@ -1,13 +1,13 @@
-# Plano Mestre — Pitfall! 2.5D HD (Remaster Estilo Atari)
+# Plano Mestre — Jungle Relic 2.5D (Remaster Estilo Atari)
 
-> **Objetivo deste documento:** Servir como especificação completa, auto-contida e executável para que **qualquer IA ou desenvolvedor** entenda exatamente a visão do jogo, a arquitetura atual do repositório (`pitfall-25d-hd`) e o passo a passo técnico para transformar o protótipo atual em um jogo coeso, fluido e fiel ao espírito do *Pitfall!* clássico do Atari em formato **2.5D HD ilustrado**.
+> **Objetivo deste documento:** Servir como especificação completa, auto-contida e executável para que **qualquer IA ou desenvolvedor** entenda exatamente a visão do jogo, a arquitetura atual do repositório (`jungle-relic-25d`) e o passo a passo técnico para transformar o protótipo atual em um jogo coeso, fluido e fiel ao espírito do os tesouros clássicos clássico do Atari em formato **2.5D HD ilustrado**.
 
 ---
 
 ## 1. Visão do Produto & Direção de Arte
 
-- **Referência de gameplay:** *Pitfall!* (Atari 2600) — travessia horizontal de selva com cronômetro, telas variadas de obstáculos clássicos (troncos rolantes, poços de piche que abrem e fecham, lagos com 3 jacarés, cipós sobre abismos, escadas, escorpiões, morcegos, cobras/fogueiras), tesouros clássicos e **subterrâneo contínuo usado como atalho estratégico** (com paredes de tijolo que obrigam o jogador a subir para a superfície).
-- **Referência visual:** 2.5D ilustrado à mão em alta definição (estilo *Rayman Legends* / *Pitfall: The Mayan Adventure*):
+- **Referência de gameplay:** os tesouros clássicos (Atari 2600) — travessia horizontal de selva com cronômetro, telas variadas de obstáculos clássicos (troncos rolantes, poços de piche que abrem e fecham, lagos com 3 jacarés, cipós sobre abismos, escadas, escorpiões, morcegos, cobras/fogueiras), tesouros clássicos e **subterrâneo contínuo usado como atalho estratégico** (com paredes de tijolo que obrigam o jogador a subir para a superfície).
+- **Referência visual:** 2.5D ilustrado à mão em alta definição (estilo *Rayman Legends* / *Jungle Relic: The Mayan Adventure*):
   - **Regra de ouro visual:** Eliminar o contraste entre arte pintada 2D e primitivas 3D ("caixinhas/cilindros"). Todos os personagens, inimigos, obstáculos, tesouros e módulos de terreno devem compartilhar **100% a mesma linguagem de arte pintada HD**.
   - A profundidade **2.5D** vem da composição em camadas no eixo `Z` (parallax de selva ao fundo, árvores intermediárias, terreno + caverna, plano de gameplay com sombras de contato no chão, água translúcida, luzes dinâmicas de tochas/cogumelos, partículas e silhuetas de folhagem em primeiro plano).
 
@@ -66,12 +66,12 @@
 
 ---
 
-### ✅ Fase 2 — Mapa Modular Contínuo Estilo Pitfall! (14 Telas) *(CONCLUÍDA)*
+### ✅ Fase 2 — Mapa Modular Contínuo Estilo Jungle Relic (14 Telas) *(CONCLUÍDA)*
 **Objetivo:** Substituir os 4 chunks repetidos por uma expedição variada, longa e estratégica.
 
 - [x] Gerados os assets modulares pintados HD: `tiles-surface.png` (trilha plana seamless), `tiles-cave.png` (túnel subterrâneo contínuo) e `obstacles-extra-sheet.png` (escada de corda, pilar/parede de tijolos antigos, cobra e fogueira).
 - [x] Refatorado `levelData.ts` para **14 telas (`x = 0..308`)** com desafios variados: troncos simples/múltiplos, poços de piche, 3 lagos de jacarés, abismos com 1 ou 2 cipós, cobras e fogueiras estáticas (`STATIC_TRAPS`), 3 plataformas de pedra elevadas e checkpoints seguros.
-- [x] Implementados **3 grandes corredores subterrâneos contínuos** ligados por 6 escadas de corda e bloqueados por paredes de tijolo antigo (`cave-wall`), permitindo usar o subterrâneo como atalho estratégico igual ao Pitfall! do Atari (cair pelo alçapão da escada leva direto para a caverna sem morrer).
+- [x] Implementados **3 grandes corredores subterrâneos contínuos** ligados por 6 escadas de corda e bloqueados por paredes de tijolo antigo (`cave-wall`), permitindo usar o subterrâneo como atalho estratégico igual ao Jungle Relic do Atari (cair pelo alçapão da escada leva direto para a caverna sem morrer).
 - [x] Atualizados `LevelWorld.tsx`, `Obstacles.tsx`, `Player.tsx` e `gameStore.ts` com **10 tesouros clássicos** distribuídos entre superfície e subterrâneo.
 - [x] Validado com `npx tsc --noEmit` e `npm run build` (zero erros).
 
@@ -128,4 +128,4 @@
 
 ## 6. Próxima Etapa (Expansão V2)
 
-Todas as Fases 1 a 6 deste plano foram concluídas. A continuação oficial (Fases 7 a 10: acabamento visual 100% pintado, totens de checkpoint, gamepad/mobile, itens de cura, trilha tribal, ranking e Modo Tempestade Noturna) está detalhada em [PLAN_V2_EXPANSAO_PITFALL_25D.md](./PLAN_V2_EXPANSAO_PITFALL_25D.md).
+Todas as Fases 1 a 6 deste plano foram concluídas. A continuação oficial (Fases 7 a 10: acabamento visual 100% pintado, totens de checkpoint, gamepad/mobile, itens de cura, trilha tribal, ranking e Modo Tempestade Noturna) está detalhada em [PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md](./PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md).

@@ -1,6 +1,6 @@
-# Plano Mestre V3 — Campanha em 4 Biomas, Exploração Obrigatória, Novas Armadilhas & Modo Infinito (`pitfall-25d-hd`)
+# Plano Mestre V3 — Campanha em 4 Biomas, Exploração Obrigatória, Novas Armadilhas & Modo Infinito (`jungle-relic-25d`)
 
-> **Objetivo deste documento:** Especificação auto-contida e executável para que **qualquer IA ou desenvolvedor** evolua o jogo após a conclusão das Fases 1–6 ([PLAN_REMASTER_PITFALL_25D.md](./PLAN_REMASTER_PITFALL_25D.md)) e Fases 7–10 ([PLAN_V2_EXPANSAO_PITFALL_25D.md](./PLAN_V2_EXPANSAO_PITFALL_25D.md)), resolvendo o fato de a campanha atual terminar rápido em ~1–2 minutos na superfície.
+> **Objetivo deste documento:** Especificação auto-contida e executável para que **qualquer IA ou desenvolvedor** evolua o jogo após a conclusão das Fases 1–6 ([PLAN_REMASTER_JUNGLE_RELIC_25D.md](./PLAN_REMASTER_JUNGLE_RELIC_25D.md)) e Fases 7–10 ([PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md](./PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md)), resolvendo o fato de a campanha atual terminar rápido em ~1–2 minutos na superfície.
 >
 > **Status Geral:** Fases 11 a 14 `✅ CONCLUÍDA` (todas implementadas e validadas)
 
@@ -9,7 +9,7 @@
 ## 1. Contexto Atual & Invariantes Técnicas Obrigatórias
 
 O projeto já possui:
-- **Base concluída (Fases 1–10):** 1 fase de 14 telas (`x = 0..307`), arte 100% pintada HD (`props-v2-sheet.png`, `obstacles-sheet.png`, `obstacles-extra-sheet.png`, `treasures-sheet.png`, `tiles-surface.png`, `tiles-cave.png`, `explorer-run-sheet.png`, `explorer-action-sheet.png`), áudio procedural completo (`soundEngine.ts`), Modo Clássica vs. Tempestade Noturna, Rank `S/A/B/C` + Top 5 local e responsividade mobile landscape + builds offline em [dist-builds](./dist-builds) (`Pitfall-25D-HD.exe` e `Pitfall-25D-HD.apk`).
+- **Base concluída (Fases 1–10):** 1 fase de 14 telas (`x = 0..307`), arte 100% pintada HD (`props-v2-sheet.png`, `obstacles-sheet.png`, `obstacles-extra-sheet.png`, `treasures-sheet.png`, `tiles-surface.png`, `tiles-cave.png`, `explorer-run-sheet.png`, `explorer-action-sheet.png`), áudio procedural completo (`soundEngine.ts`), Modo Clássica vs. Tempestade Noturna, Rank `S/A/B/C` + Top 5 local e responsividade mobile landscape + builds offline em [dist-builds](./dist-builds) (`Jungle-Relic-25D.exe` e `Jungle-Relic-25D.apk`).
 
 ### Invariantes que NÃO podem ser quebradas em nenhuma fase:
 1. **Performance 60 FPS (Mobile & Notebook):**
@@ -94,7 +94,7 @@ O projeto já possui:
   - Coletar tesouros em sequência dentro de uma janela (ex.: 12s) sobe multiplicador (`x1.5`, `x2.0`) com texto flutuante no `vfxBus`.
 - [ ] **Atualização de Documentação & Regeração dos Builds:**
   - Validar `npx tsc --noEmit` e `npm run build` (`out/`).
-  - Recompilar `dist-builds/Pitfall-25D-HD.apk` (Capacitor + Gradle) e `dist-builds/Pitfall-25D-HD.exe` (Tauri v2).
+  - Recompilar `dist-builds/Jungle-Relic-25D.apk` (Capacitor + Gradle) e `dist-builds/Jungle-Relic-25D.exe` (Tauri v2).
   - Atualizar `CHANGELOG_POLIMENTO.md` com as Fases 11–14.
 
 ---
@@ -102,5 +102,5 @@ O projeto já possui:
 ## 3. Guia Rápido de Execução para Próxima Sessão
 
 Se for continuar a implementação em uma nova conversa, basta pedir:
-- *"Executa a Fase 11 do `PLAN_V3_CAMPANHA_PITFALL_25D.md`"* (ou *"segue o plano V3 fase por fase"*).
+- *"Executa a Fase 11 do `PLAN_V3_CAMPANHA_JUNGLE_RELIC_25D.md`"* (ou *"segue o plano V3 fase por fase"*).
 - Ordem recomendada: **Fase 11 → Fase 12 → Fase 13 → Fase 14** (rebuildando `.apk` e `.exe` ao final da Fase 14, ou antes se quiser testar no celular no meio do caminho).

@@ -1,6 +1,6 @@
-# Plano Mestre V5 — Refino Visual, Movimentação AAA, Trilha 32-Step & Homenagens Clássicas ao Atari (`pitfall-25d-hd`)
+# Plano Mestre V5 — Refino Visual, Movimentação AAA, Trilha 32-Step & Homenagens Clássicas ao Atari (`jungle-relic-25d`)
 
-> **Objetivo deste documento:** Elevar o acabamento visual, sonoro e tátil de `pitfall-25d-hd` após as Fases 1–18, removendo por completo a linha branca ao redor do explorador, aprimorando o game feel de plataforma, criando uma trilha sonora dinâmica de 32 passos sem peso extra e adicionando mecânicas icônicas do *Pitfall!* clássico do Atari.
+> **Objetivo deste documento:** Elevar o acabamento visual, sonoro e tátil de `jungle-relic-25d` após as Fases 1–18, removendo por completo a linha branca ao redor do explorador, aprimorando o game feel de plataforma, criando uma trilha sonora dinâmica de 32 passos sem peso extra e adicionando mecânicas icônicas do os tesouros clássicos clássico do Atari.
 >
 > **Status Geral:** Fases 19 a 22 `✅ CONCLUÍDA`
 
@@ -20,8 +20,8 @@
 - [x] **Sequenciador 32-step (0 MB, Web Audio API)** com 3 temas dinâmicos: **Selva**, **Caverna** e **Chefe / Pedra Gigante**.
 - [x] **Jingle clássico do Cipó (4 notas Atari tribute)** ao agarrar cipós + fanfarra de início (`playStartFanfare`) e som de parede secreta (`playSecretWallBreak`).
 
-### ✅ Fase 22 — Homenagens Fiéis ao Pitfall! Clássico (`levelData.ts`, `Obstacles.tsx`, `Player.tsx`, `HUD.tsx`)
+### ✅ Fase 22 — Homenagens Fiéis ao Jungle Relic Clássico (`levelData.ts`, `Obstacles.tsx`, `Player.tsx`, `HUD.tsx`)
 - [x] **Areia Movediça / Poço Pulsante:** abre e fecha ritmicamente (seguro quando fechado, armadilha quando aberto).
 - [x] **Paredes Secretas Rachadas nas Cavernas:** 1 parede quebrável por fase revelando bônus `+5000` (`SEGREDO!`).
 - [x] **Troncos Estáticos + Rolantes:** mistura clássica do Atari na superfície + vinheta rápida de feedback no HUD.
-- [x] Validação (`npx tsc --noEmit`, `npm run build`), rebuild de `Pitfall-25D-HD.apk` / `Pitfall-25D-HD.exe` e push para o GitHub.
+- [x] Validação (`npx tsc --noEmit`, `npm run build`), rebuild de `Jungle-Relic-25D.apk` / `Jungle-Relic-25D.exe` e push para o GitHub.

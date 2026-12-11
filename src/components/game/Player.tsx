@@ -346,7 +346,7 @@ export const Player: React.FC = () => {
       }
     }
 
-    // 0. MODO BALÃO VERMELHO (Homenagem a Pitfall II)
+    // 0. MODO BALÃO VERMELHO (mecânica clássica de plataforma: o balão sobe até o bônus aéreo)
     if (attachedBalloonId.current) {
       const b = level.balloons?.find((it) => it.id === attachedBalloonId.current);
       const st = b ? vfxBus.balloonStates.get(b.id) : null;

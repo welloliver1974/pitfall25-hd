@@ -1,6 +1,6 @@
-# Plano Mestre V2 — Polimento Visual Final, Gameplay & Rejogabilidade (`pitfall-25d-hd`)
+# Plano Mestre V2 — Polimento Visual Final, Gameplay & Rejogabilidade (`jungle-relic-25d`)
 
-> **Objetivo deste documento:** Especificação auto-contida e executável para que **qualquer IA ou desenvolvedor** dê continuidade ao projeto após a conclusão das Fases 1–6 ([PLAN_REMASTER_PITFALL_25D.md](./PLAN_REMASTER_PITFALL_25D.md)), elevando o acabamento visual para **100% arte pintada HD**, adicionando suporte a Gamepad/mobile sólido e expandindo o gameplay com checkpoints visíveis, cura, trilha sonora procedural, ranking e modo extra.
+> **Objetivo deste documento:** Especificação auto-contida e executável para que **qualquer IA ou desenvolvedor** dê continuidade ao projeto após a conclusão das Fases 1–6 ([PLAN_REMASTER_JUNGLE_RELIC_25D.md](./PLAN_REMASTER_JUNGLE_RELIC_25D.md)), elevando o acabamento visual para **100% arte pintada HD**, adicionando suporte a Gamepad/mobile sólido e expandindo o gameplay com checkpoints visíveis, cura, trilha sonora procedural, ranking e modo extra.
 
 ---
 

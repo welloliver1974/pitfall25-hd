@@ -524,7 +524,7 @@ class SoundEngine {
     gain.connect(this.getMasterBus(ctx));
     noise.start(now);
 
-    // Homenagem ao jingle clássico do cipó do Pitfall! do Atari
+    // Jingle curto de balanço, no estilo dos arcades de plataforma dos anos 80
     const vineNotes = [587.33, 739.99, 880.0, 739.99];
     vineNotes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();

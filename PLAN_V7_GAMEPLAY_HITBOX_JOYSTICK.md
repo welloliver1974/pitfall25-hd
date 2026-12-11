@@ -1,7 +1,7 @@
-# Plano Mestre V7 — Hitboxes Justas, Piche/Areia Movediça Reais, Troncos 360°, Cipó Limpo & Joystick Mobile (`pitfall-25d-hd`)
+# Plano Mestre V7 — Hitboxes Justas, Piche/Areia Movediça Reais, Troncos 360°, Cipó Limpo & Joystick Mobile (`jungle-relic-25d`)
 
 > **Instrução para qualquer IA que for executar este plano:**
-> Este documento é **100% autossuficiente**. Siga as Fases 27 a 30 na ordem abaixo, respeitando as invariantes de performance do projeto e validando tudo antes de empacotar e enviar ao GitHub (`https://github.com/welloliver1974/pitfall25-hd.git`, branch `main`). Ao finalizar tudo, atualize o status abaixo para `✅ CONCLUÍDA` e adicione a Seção 17 em `CHANGELOG_POLIMENTO.md`.
+> Este documento é **100% autossuficiente**. Siga as Fases 27 a 30 na ordem abaixo, respeitando as invariantes de performance do projeto e validando tudo antes de empacotar e enviar ao GitHub (`https://github.com/welloliver1974/jungle-relic-25d.git`, branch `main`). Ao finalizar tudo, atualize o status abaixo para `✅ CONCLUÍDA` e adicione a Seção 17 em `CHANGELOG_POLIMENTO.md`.
 >
 > **Status Geral:** Fases 27 a 30 `✅ CONCLUÍDA`
 
@@ -15,7 +15,7 @@
   2. **Zero chamadas `set()` do Zustand a 60 Hz** para posição/VFX — usar apenas `vfxBus` mutável (`src/utils/vfxBus.ts`) e `requestAnimationFrame` direto no DOM quando aplicável.
   3. Sempre fazer `.dispose()` de qualquer `CanvasTexture` ou `ShaderMaterial` criado em `useMemo`.
   4. Manter responsividade mobile landscape (`[@media(max-height:520px)]`, `[@media(pointer:coarse)]:flex`, `100dvh`, `safe-area-inset-*`).
-- **Diretório dos binários offline:** `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` (pasta gitignored).
+- **Diretório dos binários offline:** `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` (pasta gitignored).
 
 ---
 
@@ -147,7 +147,7 @@
    - Adicionar a Seção 17 em `CHANGELOG_POLIMENTO.md`.
 3. **Empacotamento Offline (`dist-builds/`):**
    - `npx cap sync android` (sandbox).
-   - Build APK (`BypassSandbox: true`): `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; Set-Location android; .\gradlew.bat assembleDebug` → copiar `android\app\build\outputs\apk\debug\app-debug.apk` para `dist-builds\Pitfall-25D-HD.apk`.
-   - Build EXE (`BypassSandbox: true`): `npx tauri build --no-bundle` → copiar `src-tauri\target\release\app.exe` para `dist-builds\Pitfall-25D-HD.exe`.
+   - Build APK (`BypassSandbox: true`): `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; Set-Location android; .\gradlew.bat assembleDebug` → copiar `android\app\build\outputs\apk\debug\app-debug.apk` para `dist-builds\Jungle-Relic-25D.apk`.
+   - Build EXE (`BypassSandbox: true`): `npx tauri build --no-bundle` → copiar `src-tauri\target\release\app.exe` para `dist-builds\Jungle-Relic-25D.exe`.
 4. **Git & GitHub:**
    - `git add .` + `git commit -m "fix: V7 fair hitboxes, real quicksand/tar sinking, 360 logs, clean vine sprite, and virtual joystick"` (`BypassSandbox: true` caso `.git/index.lock` exija) e `git push` (`BypassSandbox: true`).

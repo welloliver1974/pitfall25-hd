@@ -1,4 +1,4 @@
-# CLAUDE.md — Pitfall 25D (jungle-relic-25d)
+# CLAUDE.md — Jungle Relic 2.5D (jungle-relic-25d)
 
 Instruções para o agente. Leia antes de tocar em qualquer arquivo.
 

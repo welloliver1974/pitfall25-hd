@@ -1,6 +1,6 @@
-# Polimento Final — Pitfall! 2.5D HD
+# Polimento Final — Jungle Relic 2.5D
 
-Registro completo das alterações, correções e melhorias aplicadas no projeto `pitfall-25d-hd` mantendo a arquitetura original (Zustand `gameStore.ts`, `soundEngine.ts`, `chromaKeyMaterial.ts` e visual 2.5D com arte pintada).
+Registro completo das alterações, correções e melhorias aplicadas no projeto `jungle-relic-25d` mantendo a arquitetura original (Zustand `gameStore.ts`, `soundEngine.ts`, `chromaKeyMaterial.ts` e visual 2.5D com arte pintada).
 
 ---
 
@@ -92,12 +92,12 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/utils/shadowTexture.ts` *(novo)*
 - `src/components/game/Obstacles.tsx`
 - `src/components/game/Player.tsx`
-- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 1)*
+- `PLAN_REMASTER_JUNGLE_RELIC_25D.md` *(atualizado com status da Fase 1)*
 
 ### Mudanças aplicadas
 - **Unificação da direção de arte (eliminação das primitivas 3D):**
   - Gerada `obstacles-sheet.png` (grid `2×2` pintado à mão) com tronco rolante com musgo/anéis, escorpião com ferrão rubro brilhante e morcego em 2 quadros de animação de asas (abertas/fechadas).
-  - Gerada `treasures-sheet.png` (grid `2×2` pintado à mão) com os 4 tesouros clássicos do *Pitfall!* do Atari: Saco de Dinheiro (`$`), Barras de Prata, Barras de Ouro e Anel de Diamante.
+  - Gerada `treasures-sheet.png` (grid `2×2` pintado à mão) com os 4 tesouros clássicos do os tesouros clássicos do Atari: Saco de Dinheiro (`$`), Barras de Prata, Barras de Ouro e Anel de Diamante.
   - `Obstacles.tsx` migrado para sprites recortados via `createChromaSpriteMaterial`, com animação de asas dos morcegos, flip horizontal de escorpiões/morcegos e balanço orgânico nos troncos rolantes.
 - **Ciclo real de corrida do explorador (`explorer-run-sheet.png`):**
   - Gerada sprite sheet de corrida em 4 quadros no mesmo estilo exato de `explorer-sheet.png` e normalizada via script para mesma altura e linha exata das botas (eliminando variação de escala entre quadros).
@@ -122,13 +122,13 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/Obstacles.tsx`
 - `src/components/game/Player.tsx`
 - `src/store/gameStore.ts`
-- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 2)*
+- `PLAN_REMASTER_JUNGLE_RELIC_25D.md` *(atualizado com status da Fase 2)*
 
 ### Mudanças aplicadas
 - **Superfície modular e contínua (`14 telas`, `x = 0..308`):**
   - Substituída a repetição fixa de `terrain-cave.png` por segmentos modulares de `tiles-surface.png` com `RepeatWrapping`, deixando a trilha de grama contínua e abrindo apenas os vãos reais de lagos, abismos e alçapões.
 - **Subterrâneo contínuo com atalhos estratégicos:**
-  - Criados 3 grandes corredores subterrâneos (`CAVE_SEGMENTS`) ligados por 6 escadas de corda e bloqueados por paredes de tijolo antigo (`cave-wall`) no estilo clássico do *Pitfall!* do Atari.
+  - Criados 3 grandes corredores subterrâneos (`CAVE_SEGMENTS`) ligados por 6 escadas de corda e bloqueados por paredes de tijolo antigo (`cave-wall`) no estilo clássico do os tesouros clássicos do Atari.
   - Cair pelo alçapão de uma escada leva diretamente ao piso da caverna (`Y = -4.1`) sem dano.
 - **Novos obstáculos clássicos e 10 tesouros:**
   - Adicionadas cobras e fogueiras estáticas (`STATIC_TRAPS`) em arte pintada HD (`obstacles-extra-sheet.png`) com colisão (`-200` pts) e luz dinâmica nas fogueiras.
@@ -145,7 +145,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/LevelWorld.tsx`
 - `src/components/game/Obstacles.tsx`
 - `src/components/game/Player.tsx`
-- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 3)*
+- `PLAN_REMASTER_JUNGLE_RELIC_25D.md` *(atualizado com status da Fase 3)*
 
 ### Mudanças aplicadas
 - **Escadas alinhadas ao alçapão (`LevelWorld.tsx`):**
@@ -170,7 +170,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/utils/vfxBus.ts`
 - `src/components/game/GameEffects.tsx`
 - `src/components/game/Player.tsx`
-- `PLAN_REMASTER_PITFALL_25D.md` *(atualizado com status da Fase 4)*
+- `PLAN_REMASTER_JUNGLE_RELIC_25D.md` *(atualizado com status da Fase 4)*
 
 ### Mudanças aplicadas
 - **4 camadas de profundidade 2.5D (`LevelWorld.tsx`):**
@@ -195,7 +195,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/Player.tsx`
 - `src/store/gameStore.ts`
 - `src/components/game/HUD.tsx`
-- `PLAN_REMASTER_PITFALL_25D.md` *(todas as 6 fases marcadas como concluídas)*
+- `PLAN_REMASTER_JUNGLE_RELIC_25D.md` *(todas as 6 fases marcadas como concluídas)*
 
 ### Mudanças aplicadas
 - **Áudio ambiente contínuo e novos SFX (`soundEngine.ts`, `Player.tsx`):**
@@ -216,7 +216,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `public/assets/terrain-cave.png` *(removido — asset legado não utilizado desde a Fase 2)*
 - `src/components/game/LevelWorld.tsx`
 - `src/components/game/Obstacles.tsx`
-- `PLAN_V2_EXPANSAO_PITFALL_25D.md` *(Fase 7 marcada como concluída)*
+- `PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md` *(Fase 7 marcada como concluída)*
 
 ### Mudanças aplicadas
 - **Bordas orgânicas nos lagos e abismos (`LevelWorld.tsx`):**
@@ -243,7 +243,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/LevelWorld.tsx`
 - `src/components/game/GameEffects.tsx`
 - `src/components/game/HUD.tsx`
-- `PLAN_V2_EXPANSAO_PITFALL_25D.md` *(todas as Fases 7–10 marcadas como concluídas)*
+- `PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md` *(todas as Fases 7–10 marcadas como concluídas)*
 
 ### Mudanças aplicadas
 - **Escada & Alçapão (`LevelWorld.tsx`):** teto do túnel `tiles-cave.png` ajustado para `Y = -0.545` e escada encaixada de `Y = -4.10` até `-0.46` (`Z = -0.22`), eliminando o bloco preto acima do caminho.
@@ -271,16 +271,16 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `capacitor.config.json` *(configuração do app Capacitor apontando para `webDir: "out"` e fundo `#06100a`)*
 - `android/` *(projeto nativo Android Gradle gerado com `android:screenOrientation="sensorLandscape"` em `AndroidManifest.xml`)*
 - `out/` *(build estático pronto para deploy na VPS ou empacotamento offline)*
-- `dist-builds/Pitfall-25D-HD.exe` *(executável portátil Windows via Tauri v2 — **23,11 MB**)*
-- `dist-builds/Pitfall-25D-HD.apk` *(APK offline Android via Capacitor 8 + Gradle — **18,74 MB**)*
+- `dist-builds/Jungle-Relic-25D.exe` *(executável portátil Windows via Tauri v2 — **23,11 MB**)*
+- `dist-builds/Jungle-Relic-25D.apk` *(APK offline Android via Capacitor 8 + Gradle — **18,74 MB**)*
 - `DEPLOY_E_TESTE_MOBILE.md` *(novo — guia de teste Wi-Fi, Cloudflare Tunnel, deploy estático/PM2 na VPS e regeneração dos builds)*
 
 ### Mudanças aplicadas
 - **Export estático do Next.js (`next.config.mjs`, `out/`):**
   - Configurado `output: 'export'` com `images: { unoptimized: true }` e gerado o pacote estático completo em `out/` (HTML, JS e `out/assets/`).
-- **Build Windows portátil (`src-tauri/`, `dist-builds/Pitfall-25D-HD.exe`):**
+- **Build Windows portátil (`src-tauri/`, `dist-builds/Jungle-Relic-25D.exe`):**
   - Inicializado Tauri v2 (`npx tauri init --ci`), ajustado `src-tauri/tauri.conf.json` e compilado em release com `npx tauri build --no-bundle`, gerando um `.exe` único com os assets embutidos (`24.228.864` bytes).
-- **Build Android offline (`capacitor.config.json`, `android/`, `dist-builds/Pitfall-25D-HD.apk`):**
+- **Build Android offline (`capacitor.config.json`, `android/`, `dist-builds/Jungle-Relic-25D.apk`):**
   - Configurado Capacitor `8.4.3`, sincronizados os assets em `android/`, travada a orientação horizontal (`sensorLandscape`) no `AndroidManifest.xml` e compilado `assembleDebug` com Gradle + JBR 21 (`19.646.080` bytes).
 
 ---
@@ -297,7 +297,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/GameEffects.tsx`
 - `src/components/game/Player.tsx`
 - `src/components/game/HUD.tsx`
-- `PLAN_V3_CAMPANHA_PITFALL_25D.md` *(todas as Fases 11–14 marcadas como concluídas)*
+- `PLAN_V3_CAMPANHA_JUNGLE_RELIC_25D.md` *(todas as Fases 11–14 marcadas como concluídas)*
 
 ### Mudanças aplicadas
 - **Fase 11 — Campanha em 4 Biomas (`86 telas` no total):**
@@ -314,7 +314,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 14 — Modo Infinito (*Endless Run*), Combos & Responsividade Mobile:**
   - Novo modo **Infinito** (`ENDLESS_LEVEL` em loop contínuo de 60 telas, recorde salvo em `pitfall_endless_best_v3`) + multiplicador de combo (`x1.5` / `x2.0`) na janela de 12s.
   - Correções prévias de responsividade em landscape curto (`viewportFit: 'cover'`, `100dvh`, `[@media(max-height:520px)]`, `[@media(pointer:coarse)]:flex` e modo imersivo em `MainActivity.java`) mantidas e testadas em conjunto.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -332,14 +332,14 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/Obstacles.tsx`
 - `src/components/game/Player.tsx`
 - `src/components/game/HUD.tsx`
-- `PLAN_V4_BOSSES_ICONE_PITFALL_25D.md` *(novo — Fases 15–18 marcadas como concluídas)*
+- `PLAN_V4_BOSSES_ICONE_JUNGLE_RELIC_25D.md` *(novo — Fases 15–18 marcadas como concluídas)*
 
 ### Mudanças aplicadas
-- **Fase 15 — Ícone Oficial & Splash:** substituído o ícone padrão em `Pitfall-25D-HD.apk` e `Pitfall-25D-HD.exe` por arte exclusiva do explorador com diamante e banner dourado `PITFALL!`, além de splash screen temática.
+- **Fase 15 — Ícone Oficial & Splash:** substituído o ícone padrão em `Jungle-Relic-25D.apk` e `Jungle-Relic-25D.exe` por arte exclusiva do explorador com diamante e banner dourado o nome do jogo, além de splash screen temática.
 - **Fase 16 — 4 Power-ups:** Escudo Protetor (absorve 1 golpe mantendo combo), Velocidade (`+34%`), Ímã de Tesouros (`4.6u` de raio) e Pulo Duplo aéreo.
 - **Fase 17 — Chefes de Fase:** adicionados **Jacaré-Rei** (Fase 2), **Serpente Guardiã** (Fase 3) e **Totem da Tempestade** (Fase 4) com barra de vida no HUD e dano ao pular sobre o topo.
 - **Fase 18 — Conquistas & Skins:** 6 conquistas salvas em `pitfall_v4_meta` com toast no HUD e 3 skins desbloqueáveis (**Clássico**, **Noturno**, **Dourado**).
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` recompilados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` recompilados.
 
 ---
 
@@ -356,14 +356,14 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/components/game/Obstacles.tsx` *(renderização e animação de troncos parados, areia movediça pulsante e paredes secretas rachadas)*
 - `src/components/game/Player.tsx` *(ciclo de corrida fluido com 6 quadros, squash & stretch, skid dust, ledge vault de `0,30u`, troca de tema musical e colisões dos clássicos Atari)*
 - `src/components/game/HUD.tsx` *(overlay `screenFlashRef` via `requestAnimationFrame` sem re-renders + fanfarra de início)*
-- `PLAN_V5_REFINO_ATARI_PITFALL_25D.md` *(novo — Fases 19–22 marcadas como concluídas)*
+- `PLAN_V5_REFINO_ATARI_JUNGLE_RELIC_25D.md` *(novo — Fases 19–22 marcadas como concluídas)*
 
 ### Mudanças aplicadas
 - **Fase 19 — Visual & Halo Zero:** removida a borda branca ao redor do explorador com alfa RGBA real + descontaminação RGB, somado a *God Rays* na selva e vinheta sutil de impacto/coleta no HUD.
 - **Fase 20 — Game Feel & Movimento:** corrida suavizada em 6 quadros coerentes, squash/stretch ao pular e aterrissar, poeira na inversão rápida e subida automática em bordas até `0,30u` (*ledge vault*).
 - **Fase 21 — Áudio Clássico 0 MB:** música procedural de 32 passos adaptada para Selva, Caverna e Perseguição/Chefe, jingle retrô ao agarrar cipó e fanfarra de abertura de expedição.
 - **Fase 22 — Clássicos do Atari:** poços pulsantes de areia movediça, troncos parados além dos rolantes e parede secreta rachada em cada caverna escondendo `+5000` pontos (`SEGREDO!`).
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -383,7 +383,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 24 — Refatoração Limpa:** extraídas ~750 linhas de desenho `CanvasTexture` para `src/utils/proceduralTextures.ts`, mantendo 100% dos `dispose()`.
 - **Fase 25 — Assets & Splashes Otimizados:** `res/` Android enxugado de `16,55 MB` para `1,36 MB`, além de redução de `jungle-bg.jpg`, `explorer-sheet.png` e `croc-sheet.png`.
 - **Fase 26 — UX & Performance Mobile:** auto-pausa ao minimizar/trocar de aba (`visibilitychange` / `blur`), barra de carregamento real e modo gráfico **Alta / Leve** desativando pós-processamento (*Bloom*/*Vignette*), *God Rays* e metade das partículas ambientais em aparelhos modestos.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -403,7 +403,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 28 — Hitboxes & Afundamento Real:** piche e areia movediça agora afundam continuamente sem o chão de grama empurrar o personagem de volta no mesmo frame (`AFUNDOU!`, com fuga ao pular); mordida dos jacarés restrita à boca frontal.
 - **Fase 29 — Visual de Troncos & Areia Movediça:** troncos rolantes ganharam textura cilíndrica girando 360° reais e a areia movediça ganhou borda terrosa orgânica.
 - **Fase 30 — Controle Mobile & Anti-Volta:** adicionado Analógico Virtual (*Joystick*) no lado esquerdo como padrão, botão de Pulo puro sem disparo acidental de escada e checkpoints atualizados em qualquer altura.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -423,11 +423,11 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 31 — Sprites & Distinção de Troncos:** todas as 10 planilhas do jogo sem bolsões brancos fechados; troncos rolantes `360°` maiores (`1.22×1.22`) distintos dos troncos caídos parados com mato na base.
 - **Fase 32 — Câmera, Cipó & Multi-touch:** câmera antecipa o olhar suavemente sem tranco, salto do cipó garante impulso mínimo na direção escolhida, e Joystick + botões da direita não se anulam.
 - **Fase 33 — VRAM & Bateria Mobile:** sem clonagem extra de texturas nos shaders e suspensão imediata do `AudioContext` em segundo plano.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
-## 19. Remake Moderno V9 (Fases 35–38) — Tronco 3D Compacto, Haptics, Deslizamento, Balão *Pitfall II* & Banners
+## 19. Remake Moderno V9 (Fases 35–38) — Tronco 3D Compacto, Haptics, Deslizamento, Balão o balão clássico & Banners
 
 ### Arquivos criados/alterados
 - `src/utils/haptics.ts` *(novo — wrapper `triggerHaptic()` com `navigator.vibrate` respeitando o estado de mudo)*
@@ -436,16 +436,16 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `src/utils/soundEngine.ts` *(novo `playClockTick()` para os últimos 30 segundos do relógio)*
 - `src/components/game/levelData.ts` *(`BalloonConfig` / `balloons` com 1 balão secreto por fase da campanha elevando até bônus `+3000`)*
 - `src/components/game/Obstacles.tsx` *(troncos rolantes convertidos em cilindros 3D compactos em perspectiva 2.5D girando 360° no eixo local, balão vermelho + orbe bônus e 3 placas de madeira na Fase 1 com `dispose()` completo)*
-- `src/components/game/Player.tsx` *(deslizamento rápido ao apertar Baixo em corrida com hitbox baixa e poeira, agarre/elevação no balão vermelho estilo *Pitfall II* e pulsos táteis em coletas, danos, chefes e paredes secretas)*
+- `src/components/game/Player.tsx` *(deslizamento rápido ao apertar Baixo em corrida com hitbox baixa e poeira, agarre/elevação no balão vermelho estilo o balão clássico e pulsos táteis em coletas, danos, chefes e paredes secretas)*
 - `src/components/game/HUD.tsx` *(banner animado de entrada de fase e relógio pulsante vermelho/âmbar com tique-taque nos últimos 30s)*
 - `PLAN_V9_REMAKE_MODERNO.md` *(novo — marcado como `✅ CONCLUÍDA`)*
 
 ### Mudanças aplicadas
 - **Fase 35 — Tronco Rolante 3D Compacto:** substituído o sprite grande e chapado por cilindro 3D compacto (`radius 0.31`, `length 1.15`) inclinado em 2.5D, com casca nas laterais, anéis de corte nas pontas e giro 360° contínuo no eixo próprio.
 - **Fase 36 — Haptics & Slide:** feedback tátil em ações importantes no mobile (desativado quando mutado) e deslizamento rápido de `0,34s` para passar sob perigos ou ganhar ritmo.
-- **Fase 37 — Balão Vermelho (*Pitfall II*):** 1 balão secreto por fase de campanha que eleva o jogador até um bônus aéreo de `+3000` pontos, podendo soltar a qualquer momento com Pulo.
+- **Fase 37 — Balão Vermelho (o balão clássico):** 1 balão secreto por fase de campanha que eleva o jogador até um bônus aéreo de `+3000` pontos, podendo soltar a qualquer momento com Pulo.
 - **Fase 38 — Banners, Placas & Tensão Final:** faixa cinematográfica de abertura de fase, 3 placas discretas no início da Fase 1 (`CORRER →`, `↓ ESCADA`, `↑ CIPÓ`) e alerta sonoro/visual nos últimos 30 segundos.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -462,7 +462,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - **Fase 39 — Menu Mobile & Brilho Leve:** o modo `Leve` não escurece mais a cena ao desligar o pós-processamento (`flat`), e todos os botões de Trajes, Controle, Gráficos e Conquistas cabem 100% no menu paisagem do celular.
 - **Fase 40 — Controles Mobile + D-Pad:** `Setas` deslizáveis entre esquerda/direita sem tirar o dedo, `Joystick` mais fluido para slide/escadas e nova 3ª opção **D-Pad** em cruz clássica 4-vias.
 - **Fase 41 — Acabamento V1.0:** modal explicativo de Conquistas/Trajes, alternância de controle e gráfico direto no Pausa e celebração especial ao concluir a Fase 4 com atalhos para Infinito e Tempestade.
-- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Pitfall-25D-HD.apk` e `dist-builds/Pitfall-25D-HD.exe` atualizados.
+- **Validação & Builds Offline:** `npx tsc --noEmit`, `npm run build` (`out/`), `dist-builds/Jungle-Relic-25D.apk` e `dist-builds/Jungle-Relic-25D.exe` atualizados.
 
 ---
 
@@ -473,7 +473,7 @@ Registro completo das alterações, correções e melhorias aplicadas no projeto
 - `capacitor.config.json`, `android/app/build.gradle`, `android/app/src/main/res/values/strings.xml` e `android/app/src/main/java/com/junglerelic/hd/MainActivity.java` *(pacote/applicationId migrado para `com.junglerelic.hd` removendo `com.pitfall25d.hd`)*
 - `src-tauri/tauri.conf.json` *(`productName`, `identifier` `com.junglerelic.hd` e título da janela atualizados)*
 - `public/assets/app-icon.png` & `public/assets/splash-master.png` *(novo ícone oficial limpo sem texto + splash cinematográfico **JUNGLE RELIC 2.5D**, com regeneração dos ícones Web/Tauri/Android e splashes Android)*
-- `dist-builds/Jungle-Relic-25D.apk` & `dist-builds/Jungle-Relic-25D.exe` *(novos builds portáteis substituindo os antigos `Pitfall-25D-HD.*`)*
+- `dist-builds/Jungle-Relic-25D.apk` & `dist-builds/Jungle-Relic-25D.exe` *(novos builds portáteis substituindo os antigos `Jungle-Relic-25D.*`)*
 
 ### Mudanças aplicadas
 - **Identidade Própria de Publicação:** eliminadas referências à marca original para viabilizar publicação futura em lojas móveis e PC com marca própria (**Jungle Relic 2.5D**).

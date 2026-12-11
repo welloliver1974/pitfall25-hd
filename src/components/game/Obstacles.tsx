@@ -784,7 +784,7 @@ export const Obstacles: React.FC = () => {
         </group>
       ))}
 
-      {/* Balão Vermelho Clássico (Homenagem Pitfall II: sobe até o bônus aéreo!) */}
+      {/* Balão Vermelho Clássico (sobe até o bônus aéreo) */}
       {level.balloons?.map((b, i) => (
         <group key={b.id}>
           <group

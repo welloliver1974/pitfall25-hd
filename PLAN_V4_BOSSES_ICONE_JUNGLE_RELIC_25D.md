@@ -1,13 +1,13 @@
-# Plano Mestre V4 — Ícone Oficial, Power-ups, Chefes de Fase, Conquistas & Skins (`pitfall-25d-hd`)
+# Plano Mestre V4 — Ícone Oficial, Power-ups, Chefes de Fase, Conquistas & Skins (`jungle-relic-25d`)
 
-> **Objetivo deste documento:** Registrar a quarta etapa de evolução do projeto após a conclusão das Fases 1–14 ([PLAN_REMASTER_PITFALL_25D.md](./PLAN_REMASTER_PITFALL_25D.md), [PLAN_V2_EXPANSAO_PITFALL_25D.md](./PLAN_V2_EXPANSAO_PITFALL_25D.md) e [PLAN_V3_CAMPANHA_PITFALL_25D.md](./PLAN_V3_CAMPANHA_PITFALL_25D.md)), entregando identidade visual própria nos instaladores e ampliando o combate e a progressão.
+> **Objetivo deste documento:** Registrar a quarta etapa de evolução do projeto após a conclusão das Fases 1–14 ([PLAN_REMASTER_JUNGLE_RELIC_25D.md](./PLAN_REMASTER_JUNGLE_RELIC_25D.md), [PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md](./PLAN_V2_EXPANSAO_JUNGLE_RELIC_25D.md) e [PLAN_V3_CAMPANHA_JUNGLE_RELIC_25D.md](./PLAN_V3_CAMPANHA_JUNGLE_RELIC_25D.md)), entregando identidade visual própria nos instaladores e ampliando o combate e a progressão.
 >
 > **Status Geral:** Fases 15 a 18 `✅ CONCLUÍDA` (todas implementadas, validadas e empacotadas)
 
 ---
 
 ### ✅ Fase 15 — Ícone Oficial & Splash Screen (Android, Windows e Web) *(CONCLUÍDA)*
-- [x] Gerada a arte master `public/assets/app-icon.png` (`1024×1024`) com o explorador em destaque sobre a selva esmeralda, diamante brilhante e medalhão dourado `PITFALL!`, além de `public/assets/splash-master.png` (`1920×1080`).
+- [x] Gerada a arte master `public/assets/app-icon.png` (`1024×1024`) com o explorador em destaque sobre a selva esmeralda, diamante brilhante e medalhão dourado o nome do jogo, além de `public/assets/splash-master.png` (`1920×1080`).
 - [x] Gerados os ícones desktop/Windows em `src-tauri/icons/` via `npx tauri icon public/assets/app-icon.png` e copiado `icon.ico` para `src/app/favicon.ico`.
 - [x] Gerados os ícones de launcher Android (`ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png` em `mipmap-mdpi` até `mipmap-xxxhdpi`), fundo `#081C12` em `values/ic_launcher_background.xml` e `splash.png` em todas as densidades `drawable-*`.
 

@@ -1,4 +1,4 @@
-# Plano Mestre V8 — Auditoria Geral: Imagens 100% Limpas, GPU/Áudio, Câmera & Troncos Distintos (`pitfall-25d-hd`)
+# Plano Mestre V8 — Auditoria Geral: Imagens 100% Limpas, GPU/Áudio, Câmera & Troncos Distintos (`jungle-relic-25d`)
 
 > **Objetivo deste documento:** Executar os ajustes finais encontrados na revisão geral completa de spritesheets, memória GPU (VRAM), controles mobile, câmera e diferenciação visual entre troncos rolantes (`360°`) e troncos caídos parados com mato.
 >
@@ -22,4 +22,4 @@
 - [x] Adicionar `soundEngine.suspend()` / `soundEngine.resume()` ligados a `visibilitychange` em `HUD.tsx`.
 
 ### ✅ Fase 34 — Validação, Novos Builds & GitHub
-- [x] Inspeção visual (`read_file`) das 4 spritesheets limpas + `npx tsc --noEmit` + `npm run build` + novos `Pitfall-25D-HD.apk` / `Pitfall-25D-HD.exe` + `CHANGELOG_POLIMENTO.md` Seção 18 + `git push`.
+- [x] Inspeção visual (`read_file`) das 4 spritesheets limpas + `npx tsc --noEmit` + `npm run build` + novos `Jungle-Relic-25D.apk` / `Jungle-Relic-25D.exe` + `CHANGELOG_POLIMENTO.md` Seção 18 + `git push`.

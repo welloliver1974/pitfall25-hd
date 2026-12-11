@@ -899,7 +899,7 @@ export function createBalloonTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, 160, 256);
 
-    // Corda longa do balão (estilo Pitfall II)
+    // Corda longa do balão
     ctx.strokeStyle = '#e7d8b1';
     ctx.lineWidth = 3.5;
     ctx.beginPath();

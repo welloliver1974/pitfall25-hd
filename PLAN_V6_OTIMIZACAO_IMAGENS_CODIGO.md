@@ -1,4 +1,4 @@
-# Plano Mestre V6 — Polimento de Imagens, Otimização de Shader/APK & Refino de Código (`pitfall-25d-hd`)
+# Plano Mestre V6 — Polimento de Imagens, Otimização de Shader/APK & Refino de Código (`jungle-relic-25d`)
 
 > **Objetivo deste documento:** Eliminar completamente o *chroma-key* custoso na GPU convertendo as 7 planilhas de sprites restantes para transparência RGBA nativa, separar as fábricas de `CanvasTexture` procedurais em módulo dedicado, reduzir o tamanho do `.apk` / `.exe` sem perda visual e adicionar polimentos essenciais de UX (auto-pausa, loading real e modo gráfico Alta/Leve).
 >
@@ -22,4 +22,4 @@
 - [x] Adicionar `graphicsQuality: 'high' | 'low'`, `toggleGraphicsQuality()` e `pauseGame()` em `src/store/gameStore.ts`.
 - [x] Implementar auto-pausa em segundo plano (`visibilitychange` / `blur`) e seletor **Alta / Leve** em `src/components/game/HUD.tsx`.
 - [x] Condicionar *God Rays* (`LevelWorld.tsx`), densidade de partículas (`GameEffects.tsx`) e `<EffectComposer>` (`src/app/page.tsx`) a `graphicsQuality`, além de overlay de carregamento via `useProgress` em `src/app/page.tsx`.
-- [x] Validar `npx tsc --noEmit`, `npm run build`, recompilar `Pitfall-25D-HD.apk` / `Pitfall-25D-HD.exe` e enviar ao GitHub.
+- [x] Validar `npx tsc --noEmit`, `npm run build`, recompilar `Jungle-Relic-25D.apk` / `Jungle-Relic-25D.exe` e enviar ao GitHub.

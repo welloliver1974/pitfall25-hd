@@ -1,4 +1,4 @@
-# Guia de Teste no Celular e Hospedagem na VPS — Pitfall! 2.5D HD
+# Guia de Teste no Celular e Hospedagem na VPS — Jungle Relic 2.5D
 
 Opções práticas para testar o jogo no celular ou publicar em produção na sua VPS (o jogo roda 100% no cliente, sem backend nem banco de dados).
 
@@ -80,7 +80,7 @@ Sempre que alterar o código ou os assets do jogo, basta atualizar a pasta `out/
 2. **Regerar o Windows `.exe` portátil (Tauri v2):**
    ```powershell
    npx tauri build --no-bundle
-   Copy-Item "src-tauri\target\release\app.exe" "dist-builds\Pitfall-25D-HD.exe" -Force
+   Copy-Item "src-tauri\target\release\app.exe" "dist-builds\Jungle-Relic-25D.exe" -Force
    ```
 
 3. **Regerar o Android `.apk` offline (Capacitor + Gradle):**
@@ -91,9 +91,9 @@ Sempre que alterar o código ou os assets do jogo, basta atualizar a pasta `out/
    Set-Location android
    .\gradlew.bat assembleDebug
    Set-Location ..
-   Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "dist-builds\Pitfall-25D-HD.apk" -Force
+   Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "dist-builds\Jungle-Relic-25D.apk" -Force
    ```
 
 ### Binários atuais salvos em `dist-builds/`
-- `dist-builds/Pitfall-25D-HD.exe` (`23,11 MB`)
-- `dist-builds/Pitfall-25D-HD.apk` (`18,74 MB`)
+- `dist-builds/Jungle-Relic-25D.exe` (`23,11 MB`)
+- `dist-builds/Jungle-Relic-25D.apk` (`18,74 MB`)
