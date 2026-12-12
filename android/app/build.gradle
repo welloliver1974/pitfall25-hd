@@ -16,7 +16,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            // Chave fixa versionada no repo (gerada por scripts/gerar_keystore_debug.py).
+            // Garante que todo build use a MESMA assinatura, permitindo atualizar
+            // o APK sem desinstalar. So serve para debug.
+            storeFile file("../debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
     buildTypes {
+        debug {
+            // Keystore FIXA versionada no repo. Sem isso, o Gradle gera uma
+            // chave nova a cada runner de CI, e o Android recusa instalar um
+            // build por cima de outro ("App nao instalado" por assinatura
+            // divergente). Esta chave serve SO para debug — nunca para publicar.
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
